@@ -1,0 +1,23 @@
+# Set default behavior to automatically normalize line endings.
+* text=auto
+
+# C# / .NET / XAML / Markdown / YAML
+*.cs     text diff=csharp
+*.csproj text
+*.sln    text eol=crlf
+*.xaml   text
+*.xml    text
+*.json   text
+*.md     text
+*.yml    text eol=lf
+*.yaml   text eol=lf
+
+# PowerShell scripts
+*.ps1    text eol=crlf
+
+# Binary files
+*.exe    binary
+*.dll    binary
+*.zip    binary
+*.png    binary
+*.ico    binary
