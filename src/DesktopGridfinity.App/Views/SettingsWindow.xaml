@@ -1,0 +1,371 @@
+<ui:FluentWindow x:Class="DesktopGridfinity.App.Views.SettingsWindow"
+                 xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+                 xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+                 xmlns:ui="http://schemas.lepo.co/wpfui/2022/xaml"
+                 Title="DesktopGridfinity Settings"
+                 Width="880"
+                 Height="640"
+                 MinWidth="720"
+                 MinHeight="500"
+                 WindowStartupLocation="CenterScreen"
+                 ExtendsContentIntoTitleBar="True"
+                 WindowBackdropType="Mica">
+    <Grid>
+        <Grid.RowDefinitions>
+            <RowDefinition Height="Auto" />
+            <RowDefinition Height="*" />
+        </Grid.RowDefinitions>
+
+        <ui:TitleBar x:Name="AppTitleBar"
+                     Grid.Row="0"
+                     Title="DesktopGridfinity — Settings &amp; Personalization"
+                     ShowMaximize="True"
+                     ShowMinimize="True" />
+
+        <Grid Grid.Row="1">
+            <Grid.ColumnDefinitions>
+                <ColumnDefinition Width="215" />
+                <ColumnDefinition Width="*" />
+            </Grid.ColumnDefinitions>
+
+            <!-- Navigation Sidebar -->
+            <Border Grid.Column="0"
+                    BorderThickness="0,0,1,0"
+                    BorderBrush="{DynamicResource ControlStrokeColorDefaultBrush}"
+                    Padding="12,10">
+                <StackPanel>
+                    <ui:Button x:Name="NavAppearanceBtn"
+                               Content="Appearance &amp; Theme"
+                               HorizontalAlignment="Stretch"
+                               HorizontalContentAlignment="Left"
+                               Appearance="Primary"
+                               Margin="0,0,0,6"
+                               Click="OnNavClick"
+                               Tag="Appearance" />
+                    <ui:Button x:Name="NavGridfinitiesBtn"
+                               Content="Per-Gridfinity Settings"
+                               HorizontalAlignment="Stretch"
+                               HorizontalContentAlignment="Left"
+                               Appearance="Secondary"
+                               Margin="0,0,0,6"
+                               Click="OnNavClick"
+                               Tag="Gridfinities" />
+                    <ui:Button x:Name="NavQuickHideBtn"
+                               Content="Quick-Hide &amp; Hotkey"
+                               HorizontalAlignment="Stretch"
+                               HorizontalContentAlignment="Left"
+                               Appearance="Secondary"
+                               Margin="0,0,0,6"
+                               Click="OnNavClick"
+                               Tag="QuickHide" />
+                    <ui:Button x:Name="NavScreensBtn"
+                               Content="Screens &amp; Startup"
+                               HorizontalAlignment="Stretch"
+                               HorizontalContentAlignment="Left"
+                               Appearance="Secondary"
+                               Margin="0,0,0,14"
+                               Click="OnNavClick"
+                               Tag="Screens" />
+
+                    <Separator Margin="0,4,0,12" />
+
+                    <ui:Button Content="+ New Gridfinity"
+                               HorizontalAlignment="Stretch"
+                               Margin="0,0,0,6"
+                               Click="OnNewGridfinityClick" />
+                    <ui:Button Content="Toggle Quick-Hide Now"
+                               HorizontalAlignment="Stretch"
+                               Margin="0,0,0,6"
+                               Click="OnToggleQuickHideNowClick" />
+                    <TextBlock Text="Closing this window keeps DesktopGridfinity running silently in the System Tray."
+                               FontSize="11"
+                               Opacity="0.65"
+                               TextWrapping="Wrap"
+                               Margin="4,10,4,0" />
+                </StackPanel>
+            </Border>
+
+            <!-- Content Panes -->
+            <ScrollViewer Grid.Column="1" Padding="22,14" VerticalScrollBarVisibility="Auto">
+                <StackPanel>
+
+                    <!-- PANE 1: APPEARANCE -->
+                    <StackPanel x:Name="PaneAppearance" Visibility="Visible">
+                        <TextBlock Text="Appearance &amp; Fluent Materials" FontSize="20" FontWeight="SemiBold" Margin="0,0,0,14" />
+
+                        <ui:Card Margin="0,0,0,12" Padding="14">
+                            <StackPanel>
+                                <TextBlock Text="Theme &amp; Windows Accent" FontWeight="SemiBold" Margin="0,0,0,10" />
+                                <Grid Margin="0,0,0,10">
+                                    <Grid.ColumnDefinitions>
+                                        <ColumnDefinition Width="180" />
+                                        <ColumnDefinition Width="*" />
+                                    </Grid.ColumnDefinitions>
+                                    <TextBlock Text="Theme Mode" VerticalAlignment="Center" />
+                                    <ComboBox x:Name="ThemeModeCombo" Grid.Column="1" SelectionChanged="OnGlobalAppearanceChanged" />
+                                </Grid>
+
+                                <CheckBox x:Name="SyncAccentCheck"
+                                          Content="Synchronize with Windows DWM Accent Color"
+                                          Margin="0,0,0,8"
+                                          Checked="OnGlobalAppearanceChanged"
+                                          Unchecked="OnGlobalAppearanceChanged" />
+
+                                <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
+                                    <TextBlock Text="Custom Accent Hex:" VerticalAlignment="Center" Margin="0,0,10,0" />
+                                    <TextBox x:Name="CustomAccentBox" Width="110" Margin="0,0,8,0" LostFocus="OnGlobalAppearanceChanged" />
+                                    <Button Content="Blue" Margin="0,0,4,0" Click="OnAccentPresetClick" Tag="#0078D4" />
+                                    <Button Content="Teal" Margin="0,0,4,0" Click="OnAccentPresetClick" Tag="#00B7C3" />
+                                    <Button Content="Violet" Margin="0,0,4,0" Click="OnAccentPresetClick" Tag="#8764B8" />
+                                    <Button Content="Emerald" Click="OnAccentPresetClick" Tag="#107C10" />
+                                </StackPanel>
+                            </StackPanel>
+                        </ui:Card>
+
+                        <ui:Card Margin="0,0,0,12" Padding="14">
+                            <StackPanel>
+                                <TextBlock Text="DWM Backdrop &amp; Surface" FontWeight="SemiBold" Margin="0,0,0,10" />
+                                <Grid Margin="0,0,0,10">
+                                    <Grid.ColumnDefinitions>
+                                        <ColumnDefinition Width="180" />
+                                        <ColumnDefinition Width="*" />
+                                    </Grid.ColumnDefinitions>
+                                    <TextBlock Text="Backdrop Material" VerticalAlignment="Center" />
+                                    <ComboBox x:Name="BackdropCombo" Grid.Column="1" SelectionChanged="OnGlobalAppearanceChanged" />
+                                </Grid>
+
+                                <Grid Margin="0,0,0,10">
+                                    <Grid.ColumnDefinitions>
+                                        <ColumnDefinition Width="180" />
+                                        <ColumnDefinition Width="*" />
+                                        <ColumnDefinition Width="52" />
+                                    </Grid.ColumnDefinitions>
+                                    <TextBlock Text="Transparency" VerticalAlignment="Center" />
+                                    <Slider x:Name="OpacitySlider" Grid.Column="1" Minimum="5" Maximum="100" ValueChanged="OnOpacitySliderChanged" />
+                                    <TextBlock x:Name="OpacityValueText" Grid.Column="2" Text="78%" HorizontalAlignment="Right" VerticalAlignment="Center" />
+                                </Grid>
+
+                                <Grid Margin="0,0,0,10">
+                                    <Grid.ColumnDefinitions>
+                                        <ColumnDefinition Width="180" />
+                                        <ColumnDefinition Width="*" />
+                                    </Grid.ColumnDefinitions>
+                                    <TextBlock Text="Background Style" VerticalAlignment="Center" />
+                                    <ComboBox x:Name="BackgroundStyleCombo" Grid.Column="1" SelectionChanged="OnGlobalAppearanceChanged" />
+                                </Grid>
+
+                                <Grid Margin="0,0,0,10">
+                                    <Grid.ColumnDefinitions>
+                                        <ColumnDefinition Width="180" />
+                                        <ColumnDefinition Width="120" />
+                                        <ColumnDefinition Width="140" />
+                                        <ColumnDefinition Width="120" />
+                                    </Grid.ColumnDefinitions>
+                                    <TextBlock Text="Primary Tint Hex" VerticalAlignment="Center" />
+                                    <TextBox x:Name="PrimaryBgBox" Grid.Column="1" LostFocus="OnGlobalAppearanceChanged" />
+                                    <TextBlock Text="Gradient Secondary" Grid.Column="2" VerticalAlignment="Center" Margin="14,0,0,0" />
+                                    <TextBox x:Name="SecondaryBgBox" Grid.Column="3" LostFocus="OnGlobalAppearanceChanged" />
+                                </Grid>
+
+                                <Grid>
+                                    <Grid.ColumnDefinitions>
+                                        <ColumnDefinition Width="180" />
+                                        <ColumnDefinition Width="*" />
+                                    </Grid.ColumnDefinitions>
+                                    <TextBlock Text="Global Icon Size" VerticalAlignment="Center" />
+                                    <ComboBox x:Name="IconSizeCombo" Grid.Column="1" SelectionChanged="OnGlobalAppearanceChanged" />
+                                </Grid>
+                            </StackPanel>
+                        </ui:Card>
+                    </StackPanel>
+
+                    <!-- PANE 2: PER-GRIDFINITY OVERRIDES & RESIZE EDGE -->
+                    <StackPanel x:Name="PaneGridfinities" Visibility="Collapsed">
+                        <TextBlock Text="Per-Gridfinity Settings &amp; Resize Edge" FontSize="20" FontWeight="SemiBold" Margin="0,0,0,14" />
+
+                        <ui:Card Padding="14">
+                            <StackPanel>
+                                <Grid Margin="0,0,0,12">
+                                    <Grid.ColumnDefinitions>
+                                        <ColumnDefinition Width="170" />
+                                        <ColumnDefinition Width="*" />
+                                    </Grid.ColumnDefinitions>
+                                    <TextBlock Text="Select Gridfinity" VerticalAlignment="Center" />
+                                    <ComboBox x:Name="GridfinitySelectorCombo" Grid.Column="1" SelectionChanged="OnSelectedGridfinityChanged" />
+                                </Grid>
+
+                                <Grid Margin="0,0,0,14">
+                                    <Grid.ColumnDefinitions>
+                                        <ColumnDefinition Width="170" />
+                                        <ColumnDefinition Width="*" />
+                                    </Grid.ColumnDefinitions>
+                                    <TextBlock Text="Thick Resize Edge" VerticalAlignment="Center" />
+                                    <ComboBox x:Name="ResizeEdgeCombo" Grid.Column="1" SelectionChanged="OnGridfinityOverrideChanged" />
+                                </Grid>
+
+                                <CheckBox x:Name="GridfinityOverrideCheck"
+                                          Content="Override global backdrop, transparency, and color for this Gridfinity"
+                                          Margin="0,0,0,12"
+                                          Checked="OnGridfinityOverrideChanged"
+                                          Unchecked="OnGridfinityOverrideChanged" />
+
+                                <Grid Margin="0,0,0,10">
+                                    <Grid.ColumnDefinitions>
+                                        <ColumnDefinition Width="170" />
+                                        <ColumnDefinition Width="*" />
+                                    </Grid.ColumnDefinitions>
+                                    <TextBlock Text="Gridfinity Backdrop" VerticalAlignment="Center" />
+                                    <ComboBox x:Name="GridfinityBackdropCombo" Grid.Column="1" SelectionChanged="OnGridfinityOverrideChanged" />
+                                </Grid>
+
+                                <Grid Margin="0,0,0,10">
+                                    <Grid.ColumnDefinitions>
+                                        <ColumnDefinition Width="170" />
+                                        <ColumnDefinition Width="*" />
+                                        <ColumnDefinition Width="52" />
+                                    </Grid.ColumnDefinitions>
+                                    <TextBlock Text="Gridfinity Transparency" VerticalAlignment="Center" />
+                                    <Slider x:Name="GridfinityOpacitySlider" Grid.Column="1" Minimum="5" Maximum="100" ValueChanged="OnGridfinityOpacityChanged" />
+                                    <TextBlock x:Name="GridfinityOpacityValueText" Grid.Column="2" Text="78%" HorizontalAlignment="Right" VerticalAlignment="Center" />
+                                </Grid>
+
+                                <Grid>
+                                    <Grid.ColumnDefinitions>
+                                        <ColumnDefinition Width="170" />
+                                        <ColumnDefinition Width="130" />
+                                        <ColumnDefinition Width="*" />
+                                    </Grid.ColumnDefinitions>
+                                    <TextBlock Text="Gridfinity Tint Hex" VerticalAlignment="Center" />
+                                    <TextBox x:Name="GridfinityBgHexBox" Grid.Column="1" LostFocus="OnGridfinityOverrideChanged" />
+                                    <ComboBox x:Name="GridfinityIconSizeCombo" Grid.Column="2" Margin="10,0,0,0" SelectionChanged="OnGridfinityOverrideChanged" />
+                                </Grid>
+                            </StackPanel>
+                        </ui:Card>
+                    </StackPanel>
+
+                    <!-- PANE 3: QUICK-HIDE & USER-CONFIGURABLE HOTKEY -->
+                    <StackPanel x:Name="PaneQuickHide" Visibility="Collapsed">
+                        <TextBlock Text="Quick-Hide Button &amp; Custom Hotkey" FontSize="20" FontWeight="SemiBold" Margin="0,0,0,14" />
+
+                        <ui:Card Margin="0,0,0,12" Padding="14">
+                            <StackPanel>
+                                <TextBlock Text="Persistent One-Click Hide All Button" FontWeight="SemiBold" Margin="0,0,0,8" />
+                                <TextBlock Text="A compact Metro+Fluent pill that remains visible even when all Gridfinity panels are hidden, letting you hide or restore everything in one click."
+                                           FontSize="12" Opacity="0.75" TextWrapping="Wrap" Margin="0,0,0,12" />
+
+                                <CheckBox x:Name="PillVisibleCheck"
+                                          Content="Show persistent Quick-Hide button on screen"
+                                          Margin="0,0,0,8"
+                                          Checked="OnQuickHideSettingChanged"
+                                          Unchecked="OnQuickHideSettingChanged" />
+
+                                <CheckBox x:Name="PillStayOnTopCheck"
+                                          Content="Keep Quick-Hide button Always on Top (accessible over maximized apps)"
+                                          Margin="0,0,0,10"
+                                          Checked="OnQuickHideSettingChanged"
+                                          Unchecked="OnQuickHideSettingChanged" />
+
+                                <Grid Margin="0,0,0,10">
+                                    <Grid.ColumnDefinitions>
+                                        <ColumnDefinition Width="160" />
+                                        <ColumnDefinition Width="*" />
+                                        <ColumnDefinition Width="52" />
+                                    </Grid.ColumnDefinitions>
+                                    <TextBlock Text="Button Opacity" VerticalAlignment="Center" />
+                                    <Slider x:Name="PillOpacitySlider" Grid.Column="1" Minimum="25" Maximum="100" ValueChanged="OnPillOpacityChanged" />
+                                    <TextBlock x:Name="PillOpacityText" Grid.Column="2" Text="88%" HorizontalAlignment="Right" VerticalAlignment="Center" />
+                                </Grid>
+
+                                <ui:Button Content="Reset Button Position to Top-Right" Click="OnResetPillPosClick" />
+                            </StackPanel>
+                        </ui:Card>
+
+                        <ui:Card Padding="14">
+                            <StackPanel>
+                                <TextBlock Text="User-Configurable Global Keyboard Shortcut" FontWeight="SemiBold" Margin="0,0,0,8" />
+                                <CheckBox x:Name="HotkeyEnabledCheck"
+                                          Content="Enable global Quick-Hide keyboard shortcut"
+                                          Margin="0,0,0,10"
+                                          Checked="OnHotkeyEnabledChanged"
+                                          Unchecked="OnHotkeyEnabledChanged" />
+
+                                <StackPanel Orientation="Horizontal" VerticalAlignment="Center" Margin="0,0,0,8">
+                                    <TextBlock Text="Current Shortcut:" VerticalAlignment="Center" Margin="0,0,10,0" />
+                                    <Border Padding="10,6" CornerRadius="3" BorderThickness="1" BorderBrush="{DynamicResource ControlStrokeColorDefaultBrush}" Margin="0,0,10,0">
+                                        <TextBlock x:Name="HotkeyDisplayText" Text="Ctrl + Alt + H" FontWeight="Bold" FontFamily="Consolas" />
+                                    </Border>
+                                    <ui:Button x:Name="RecordHotkeyBtn"
+                                               Content="Record New Shortcut"
+                                               Appearance="Primary"
+                                               Click="OnRecordHotkeyClick"
+                                               PreviewKeyDown="OnRecordHotkeyKeyDown" />
+                                </StackPanel>
+                                <TextBlock x:Name="HotkeyStatusText"
+                                           Text="Click 'Record New Shortcut' and press any modifier + key (e.g., Ctrl+Alt+H, Ctrl+Shift+Space, F9)."
+                                           FontSize="11.5"
+                                           Opacity="0.75"
+                                           TextWrapping="Wrap"
+                                           Margin="0,0,0,10" />
+
+                                <CheckBox x:Name="DoubleClickDesktopCheck"
+                                          Content="Also double-click empty desktop space to toggle Quick-Hide"
+                                          Checked="OnGlobalAppearanceChanged"
+                                          Unchecked="OnGlobalAppearanceChanged" />
+                            </StackPanel>
+                        </ui:Card>
+                    </StackPanel>
+
+                    <!-- PANE 4: SCREENS & STARTUP -->
+                    <StackPanel x:Name="PaneScreens" Visibility="Collapsed">
+                        <TextBlock Text="Multi-Monitor Scaling &amp; Startup" FontSize="20" FontWeight="SemiBold" Margin="0,0,0,14" />
+
+                        <ui:Card Margin="0,0,0,12" Padding="14">
+                            <StackPanel>
+                                <TextBlock Text="Behavior &amp; Windows Startup" FontWeight="SemiBold" Margin="0,0,0,8" />
+                                <CheckBox x:Name="StartWithWindowsCheck"
+                                          Content="Start silently with Windows (HKCU\...\Run --minimized)"
+                                          Margin="0,0,0,8"
+                                          Checked="OnStartupToggleChanged"
+                                          Unchecked="OnStartupToggleChanged" />
+                                <CheckBox x:Name="LockAllCheck"
+                                          Content="Lock all Gridfinity positions and sizes"
+                                          Margin="0,0,0,8"
+                                          Checked="OnGlobalAppearanceChanged"
+                                          Unchecked="OnGlobalAppearanceChanged" />
+                                <CheckBox x:Name="SnapEdgesCheck"
+                                          Content="Magnetic snap to monitor working-area edges"
+                                          Margin="0,0,0,8"
+                                          Checked="OnGlobalAppearanceChanged"
+                                          Unchecked="OnGlobalAppearanceChanged" />
+                                <CheckBox x:Name="SnapNeighborsCheck"
+                                          Content="Magnetic snap to neighboring Gridfinity panels"
+                                          Checked="OnGlobalAppearanceChanged"
+                                          Unchecked="OnGlobalAppearanceChanged" />
+                            </StackPanel>
+                        </ui:Card>
+
+                        <ui:Card Margin="0,0,0,12" Padding="14">
+                            <StackPanel>
+                                <TextBlock Text="Detected Monitors (PerMonitorV2 Normalized Coordinates)" FontWeight="SemiBold" Margin="0,0,0,8" />
+                                <TextBlock x:Name="MonitorsSummaryText" FontFamily="Consolas" FontSize="12" TextWrapping="Wrap" Opacity="0.85" />
+                            </StackPanel>
+                        </ui:Card>
+
+                        <ui:Card Padding="14">
+                            <StackPanel>
+                                <TextBlock x:Name="VersionSummaryText" Text="DesktopGridfinity" FontWeight="SemiBold" Margin="0,0,0,6" />
+                                <TextBlock x:Name="ConfigPathText" FontFamily="Consolas" FontSize="11.5" Opacity="0.75" TextWrapping="Wrap" Margin="0,0,0,10" />
+                                <StackPanel Orientation="Horizontal">
+                                    <ui:Button Content="Open Config Folder" Margin="0,0,8,0" Click="OnOpenConfigFolderClick" />
+                                    <ui:Button Content="Open Stored Items Folder" Margin="0,0,8,0" Click="OnOpenItemsFolderClick" />
+                                    <ui:Button Content="Exit DesktopGridfinity" Appearance="Danger" Click="OnExitAppClick" />
+                                </StackPanel>
+                            </StackPanel>
+                        </ui:Card>
+                    </StackPanel>
+
+                </StackPanel>
+            </ScrollViewer>
+        </Grid>
+    </Grid>
+</ui:FluentWindow>

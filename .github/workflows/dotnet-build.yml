@@ -1,0 +1,66 @@
+name: Build, Test & Package DesktopGridfinity
+
+on:
+  push:
+    branches: [ main, master ]
+    tags: [ 'v*' ]
+  pull_request:
+    branches: [ main, master ]
+  workflow_dispatch:
+
+jobs:
+  build-and-package:
+    runs-on: windows-latest
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup .NET 8 SDK
+        uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: '8.0.x'
+
+      - name: Restore dependencies
+        run: dotnet restore DesktopGridfinity.sln
+
+      - name: Build Release
+        run: dotnet build DesktopGridfinity.sln --configuration Release --no-restore
+
+      - name: Run Unit Tests
+        run: dotnet test tests/DesktopGridfinity.Core.Tests/DesktopGridfinity.Core.Tests.csproj --configuration Release --no-build --verbosity normal
+
+      - name: Build Dedicated DesktopGridfinity-Setup.exe
+        run: pwsh -NoProfile -ExecutionPolicy Bypass -File scripts/Build-Installer.ps1 -OutputDir artifacts/installer
+
+      - name: Publish Portable Self-Contained Artifact
+        run: |
+          dotnet publish src/DesktopGridfinity.App/DesktopGridfinity.App.csproj `
+            -c Release `
+            -r win-x64 `
+            --self-contained true `
+            -p:PublishSingleFile=true `
+            -p:EnableCompressionInSingleFile=true `
+            -p:IncludeNativeLibrariesForSelfExtract=true `
+            -p:DebugType=none `
+            -o artifacts/portable
+
+      - name: Upload Dedicated Installer Artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: DesktopGridfinity-win-x64-Setup
+          path: artifacts/installer/DesktopGridfinity-Setup.exe
+
+      - name: Upload Portable Self-Contained Artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: DesktopGridfinity-win-x64-Portable-SelfContained
+          path: artifacts/portable/
+
+      - name: Publish GitHub Release on Version Tag
+        if: startsWith(github.ref, 'refs/tags/v')
+        uses: softprops/action-gh-release@v2
+        with:
+          files: |
+            artifacts/installer/DesktopGridfinity-Setup.exe
+            artifacts/portable/DesktopGridfinity.exe
