@@ -35,6 +35,7 @@ public partial class GridfinityWindow : Window
 
     private double _expandedHeight = 360.0;
     private bool _isHovered;
+    private bool _isDropOverlayVisible;
     private BackdropMaterial _activeBackdrop;
     private GridfinityPalette _palette;
     private readonly ItemsPanelViewModel _itemsPanel;
@@ -218,10 +219,48 @@ public partial class GridfinityWindow : Window
     {
         var iconMode = AppearanceResolver.Resolve(_coordinator.Config, Gridfinity).IconSize;
         var items = GetEffectiveItemsCached(tab);
-        EmptyHintText.Visibility = items.Count == 0 ? Visibility.Visible : Visibility.Collapsed;
+        UpdateEmptyState(tab, items.Count == 0);
 
         _itemsPanel.ShowLabelPills = _palette.UseTextShadow;
         _itemsPanel.Load(items, iconMode, CurrentViewportWidth(), canRemove: tab.FolderPortalPath is null, LoadTileIconAsync);
+    }
+
+    private void UpdateEmptyState(GridfinityTab tab, bool isEmpty)
+    {
+        EmptyState.Visibility = isEmpty ? Visibility.Visible : Visibility.Collapsed;
+        if (!isEmpty)
+            return;
+
+        var isPortal = !string.IsNullOrWhiteSpace(tab.FolderPortalPath);
+        EmptyStateIcon.Symbol = isPortal ? SymbolRegular.FolderOpen24 : SymbolRegular.ArrowDownload24;
+        EmptyStateText.Text = isPortal ? "This folder is empty" : "Drag files, folders or shortcuts here";
+        LinkFolderButton.Visibility = isPortal ? Visibility.Collapsed : Visibility.Visible;
+    }
+
+    private void OnLinkFolderClick(object sender, RoutedEventArgs e)
+    {
+        var activeTab = Gridfinity.Tabs.FirstOrDefault(t => t.Id == Gridfinity.ActiveTabId) ?? Gridfinity.Tabs[0];
+        LinkTabToFolder(activeTab);
+    }
+
+    private void SetDropOverlayVisible(bool visible)
+    {
+        if (_isDropOverlayVisible == visible)
+            return;
+
+        _isDropOverlayVisible = visible;
+        if (visible)
+        {
+            var activeTab = Gridfinity.Tabs.FirstOrDefault(t => t.Id == Gridfinity.ActiveTabId) ?? Gridfinity.Tabs[0];
+            DropOverlayText.Text = string.IsNullOrWhiteSpace(activeTab.FolderPortalPath)
+                ? $"Drop to add to {activeTab.Title}"
+                : $"Drop into {Path.GetFileName(activeTab.FolderPortalPath.TrimEnd(Path.DirectorySeparatorChar, Path.AltDirectorySeparatorChar))}";
+        }
+
+        DropOverlay.BeginAnimation(OpacityProperty, new DoubleAnimation(visible ? 1.0 : 0.0, TimeSpan.FromMilliseconds(120))
+        {
+            EasingFunction = new QuadraticEase { EasingMode = EasingMode.EaseOut }
+        });
     }
 
     private double CurrentViewportWidth() => BodyScroll.ViewportWidth > 20
@@ -229,7 +268,7 @@ public partial class GridfinityWindow : Window
         : Math.Max(140, (ActualWidth > 0 ? ActualWidth : Width) - 34);
 
     private static Task<ImageSource?> LoadTileIconAsync(GridfinityItem item, bool jumbo) =>
-        Task.FromResult(ShellIconService.GetIcon(item.TargetPath, item.IsFolder, jumbo));
+        ShellIconService.GetIconAsync(item, jumbo);
 
     private void OnTabClick(object sender, RoutedEventArgs e)
     {
@@ -384,12 +423,46 @@ public partial class GridfinityWindow : Window
         if (tile.CanRemove)
         {
             ctx.Items.Add(new Separator());
+            var changeIconItem = new MenuItem { Header = "Change Icon…" };
+            changeIconItem.Click += (_, _) => ChangeItemIcon(item);
+            ctx.Items.Add(changeIconItem);
+
+            if (!string.IsNullOrWhiteSpace(item.CustomIconPath))
+            {
+                var resetIconItem = new MenuItem { Header = "Reset Icon" };
+                resetIconItem.Click += (_, _) =>
+                {
+                    item.CustomIconPath = null;
+                    _coordinator.SaveConfig();
+                    RenderTabsAndItems();
+                };
+                ctx.Items.Add(resetIconItem);
+            }
+
+            ctx.Items.Add(new Separator());
             var removeItem = new MenuItem { Header = "Remove from Gridfinity" };
             removeItem.Click += (_, _) => RemoveItemWithConfirmation(item);
             ctx.Items.Add(removeItem);
         }
 
         ctx.IsOpen = true;
+    }
+
+    private void ChangeItemIcon(GridfinityItem item)
+    {
+        var dialog = new Microsoft.Win32.OpenFileDialog
+        {
+            Title = $"Choose an icon for '{item.Name}'",
+            Filter = "Images and icons|*.png;*.jpg;*.jpeg;*.bmp;*.ico;*.exe;*.dll",
+            CheckFileExists = true
+        };
+
+        if (dialog.ShowDialog(this) != true)
+            return;
+
+        item.CustomIconPath = dialog.FileName;
+        _coordinator.SaveConfig();
+        RenderTabsAndItems();
     }
 
     private void OnBodyMouseLeftButtonDown(object sender, MouseButtonEventArgs e)
@@ -550,11 +623,13 @@ public partial class GridfinityWindow : Window
         {
             e.Effects = DragDropEffects.None;
             e.Handled = true;
+            SetDropOverlayVisible(false);
             return;
         }
 
         _isHovered = true;
         UpdateBorderGlow();
+        SetDropOverlayVisible(true);
 
         // Never report DragDropEffects.Move back to Explorer so external drag sources don't delete source files
         if ((e.AllowedEffects & DragDropEffects.Copy) != 0)
@@ -571,12 +646,14 @@ public partial class GridfinityWindow : Window
     {
         _isHovered = false;
         UpdateBorderGlow();
+        SetDropOverlayVisible(false);
     }
 
     private void OnDrop(object sender, DragEventArgs e)
     {
         _isHovered = false;
         UpdateBorderGlow();
+        SetDropOverlayVisible(false);
 
         var entries = ShellDropService.ExtractDroppedEntries(e.Data);
         e.Handled = true;
@@ -740,6 +817,22 @@ public partial class GridfinityWindow : Window
         }
     }
 
+    private void LinkTabToFolder(GridfinityTab tab)
+    {
+        using var dialog = new System.Windows.Forms.FolderBrowserDialog
+        {
+            Description = $"Select folder for tab '{tab.Title}'"
+        };
+        if (dialog.ShowDialog() == System.Windows.Forms.DialogResult.OK)
+        {
+            tab.FolderPortalPath = dialog.SelectedPath;
+            tab.Title = Path.GetFileName(dialog.SelectedPath.TrimEnd(Path.DirectorySeparatorChar));
+            InvalidatePortalCache();
+            _coordinator.SaveConfig();
+            RenderTabsAndItems();
+        }
+    }
+
     private void ShowTabContextMenu(GridfinityTab tab)
     {
         var menu = new ContextMenu();
@@ -748,21 +841,7 @@ public partial class GridfinityWindow : Window
         renameTab.Click += (_, _) => RenameTab(tab);
 
         var linkFolder = new MenuItem { Header = "Link Tab to Local Folder..." };
-        linkFolder.Click += (_, _) =>
-        {
-            using var dialog = new System.Windows.Forms.FolderBrowserDialog
-            {
-                Description = $"Select folder for tab '{tab.Title}'"
-            };
-            if (dialog.ShowDialog() == System.Windows.Forms.DialogResult.OK)
-            {
-                tab.FolderPortalPath = dialog.SelectedPath;
-                tab.Title = Path.GetFileName(dialog.SelectedPath.TrimEnd(Path.DirectorySeparatorChar));
-                InvalidatePortalCache();
-                _coordinator.SaveConfig();
-                RenderTabsAndItems();
-            }
-        };
+        linkFolder.Click += (_, _) => LinkTabToFolder(tab);
 
         var clearPortal = new MenuItem
         {

@@ -345,18 +345,63 @@
                             </ItemsPanelTemplate>
                         </ItemsControl.ItemsPanel>
                     </ItemsControl>
-                    <TextBlock x:Name="EmptyHintText"
-                               Text="Drop files, folders, or shortcuts here — or link a folder portal via tab right-click"
-                               FontSize="12"
-                               Foreground="{DynamicResource Gf.Foreground}"
-                               Opacity="0.75"
-                               TextWrapping="Wrap"
-                               HorizontalAlignment="Center"
-                               TextAlignment="Center"
-                               Margin="12,24"
-                               Visibility="Collapsed" />
+                    <StackPanel x:Name="EmptyState"
+                                HorizontalAlignment="Center"
+                                Margin="12,24"
+                                Visibility="Collapsed">
+                        <ui:SymbolIcon x:Name="EmptyStateIcon"
+                                       Symbol="ArrowDownload24"
+                                       FontSize="32"
+                                       Opacity="0.5"
+                                       Foreground="{DynamicResource Gf.Foreground}"
+                                       HorizontalAlignment="Center"
+                                       Margin="0,0,0,8" />
+                        <TextBlock x:Name="EmptyStateText"
+                                   Text="Drag files, folders or shortcuts here"
+                                   FontSize="12"
+                                   Opacity="0.8"
+                                   Foreground="{DynamicResource Gf.Foreground}"
+                                   TextWrapping="Wrap"
+                                   TextAlignment="Center"
+                                   HorizontalAlignment="Center" />
+                        <ui:Button x:Name="LinkFolderButton"
+                                   Appearance="Secondary"
+                                   Content="Link a folder…"
+                                   Margin="0,10,0,0"
+                                   HorizontalAlignment="Center"
+                                   Focusable="False"
+                                   Click="OnLinkFolderClick" />
+                    </StackPanel>
                 </StackPanel>
             </ScrollViewer>
+
+            <!-- Drop-target overlay (fades in while a valid drag hovers the Gridfinity; never blocks the drop) -->
+            <Grid x:Name="DropOverlay"
+                  Grid.Row="1"
+                  Margin="6"
+                  Opacity="0"
+                  IsHitTestVisible="False">
+                <Rectangle RadiusX="6"
+                           RadiusY="6"
+                           Fill="{DynamicResource Gf.DropOverlay}"
+                           Stroke="{DynamicResource Gf.Accent}"
+                           StrokeThickness="2"
+                           StrokeDashArray="4 3" />
+                <StackPanel HorizontalAlignment="Center" VerticalAlignment="Center">
+                    <ui:SymbolIcon Symbol="ArrowDownload24"
+                                   FontSize="28"
+                                   Foreground="{DynamicResource Gf.Accent}"
+                                   HorizontalAlignment="Center"
+                                   Margin="0,0,0,6" />
+                    <TextBlock x:Name="DropOverlayText"
+                               FontSize="13"
+                               FontWeight="SemiBold"
+                               Foreground="{DynamicResource Gf.Foreground}"
+                               TextAlignment="Center"
+                               TextWrapping="Wrap"
+                               Margin="12,0" />
+                </StackPanel>
+            </Grid>
 
             <!-- Selectable Thick Resize Edge Thumbs -->
             <Thumb x:Name="LeftResizeThumb"
