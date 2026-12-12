@@ -1,0 +1,10 @@
+<Window xmlns="https://github.com/avaloniaui"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        x:Class="DesktopGridfinity.CrossPlatform.Views.Dialogs.ChoiceDialog"
+        Width="420" SizeToContent="Height" CanResize="False"
+        WindowStartupLocation="CenterScreen" ShowInTaskbar="False">
+  <StackPanel Margin="18" Spacing="16">
+    <TextBlock Name="MessageText" TextWrapping="Wrap" />
+    <StackPanel Name="Buttons" Orientation="Horizontal" HorizontalAlignment="Right" Spacing="8" />
+  </StackPanel>
+</Window>

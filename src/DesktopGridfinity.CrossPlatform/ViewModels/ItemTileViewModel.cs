@@ -32,10 +32,14 @@ public sealed partial class ItemTileViewModel : ObservableObject
     public bool ShowLabelPill { get; }
 
     [ObservableProperty]
-    [NotifyPropertyChangedFor(nameof(HasIcon))]
+    [NotifyPropertyChangedFor(nameof(HasIcon), nameof(ShowFolderGlyph), nameof(ShowFileGlyph))]
     private Bitmap? icon;
 
     public bool HasIcon => Icon is not null;
+
+    public bool ShowFolderGlyph => Icon is null && IsFolder;
+
+    public bool ShowFileGlyph => Icon is null && !IsFolder;
 
     [ObservableProperty]
     private double tileWidth;

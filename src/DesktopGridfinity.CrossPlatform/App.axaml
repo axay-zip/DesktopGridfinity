@@ -5,6 +5,7 @@
              Name="DesktopGridfinity">
   <Application.Styles>
     <FluentTheme />
+    <StyleInclude Source="avares://DesktopGridfinity/Styles/Gridfinity.axaml" />
   </Application.Styles>
 
   <TrayIcon.Icons>

@@ -1,0 +1,84 @@
+<Window xmlns="https://github.com/avaloniaui"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:vm="using:DesktopGridfinity.CrossPlatform.ViewModels"
+        xmlns:theming="using:DesktopGridfinity.Core.Theming"
+        x:Class="DesktopGridfinity.CrossPlatform.Views.SettingsWindow"
+        x:DataType="vm:SettingsViewModel" x:CompileBindings="True"
+        Title="DesktopGridfinity Settings" Width="520" Height="640" MinWidth="420" MinHeight="420"
+        WindowStartupLocation="CenterScreen">
+  <Window.Styles>
+    <Style Selector="TextBlock.section">
+      <Setter Property="FontSize" Value="15" />
+      <Setter Property="FontWeight" Value="SemiBold" />
+      <Setter Property="Margin" Value="0,14,0,6" />
+    </Style>
+    <Style Selector="TextBlock.note">
+      <Setter Property="FontSize" Value="12" />
+      <Setter Property="Opacity" Value="0.7" />
+      <Setter Property="TextWrapping" Value="Wrap" />
+    </Style>
+    <Style Selector="Grid.row">
+      <Setter Property="Margin" Value="0,4" />
+    </Style>
+  </Window.Styles>
+
+  <ScrollViewer>
+    <StackPanel Margin="22,8,22,22">
+      <!-- Appearance -->
+      <TextBlock Classes="section" Text="Appearance" />
+      <Grid Classes="row" ColumnDefinitions="*,200">
+        <TextBlock Text="Theme" VerticalAlignment="Center" />
+        <ComboBox Grid.Column="1" HorizontalAlignment="Stretch" ItemsSource="{Binding ThemeModes}" SelectedItem="{Binding ThemeMode}" />
+      </Grid>
+      <TextBlock Text="Presets" Margin="0,8,0,4" />
+      <ItemsControl ItemsSource="{Binding Presets}">
+        <ItemsControl.ItemsPanel>
+          <ItemsPanelTemplate><WrapPanel /></ItemsPanelTemplate>
+        </ItemsControl.ItemsPanel>
+        <ItemsControl.ItemTemplate>
+          <DataTemplate x:DataType="theming:ThemePreset">
+            <Button Content="{Binding DisplayName}" Margin="0,0,6,6" Click="OnPresetClick" />
+          </DataTemplate>
+        </ItemsControl.ItemTemplate>
+      </ItemsControl>
+      <Grid Classes="row" ColumnDefinitions="*,200" IsVisible="{Binding !ShowBlurNote}">
+        <TextBlock Text="Backdrop" VerticalAlignment="Center" />
+        <ComboBox Grid.Column="1" HorizontalAlignment="Stretch" ItemsSource="{Binding Backdrops}" SelectedItem="{Binding Backdrop}" />
+      </Grid>
+      <TextBlock Classes="note" IsVisible="{Binding ShowBlurNote}"
+                 Text="Blurred backdrops are not available on this desktop, so panels use Clear Glass." />
+      <Grid Classes="row" ColumnDefinitions="*,200">
+        <TextBlock Text="Opacity" VerticalAlignment="Center" />
+        <Slider Grid.Column="1" Minimum="20" Maximum="100" Value="{Binding GlobalOpacityPercent}" />
+      </Grid>
+      <Grid Classes="row" ColumnDefinitions="*,200">
+        <TextBlock Text="Icon size" VerticalAlignment="Center" />
+        <ComboBox Grid.Column="1" HorizontalAlignment="Stretch" ItemsSource="{Binding IconSizes}" SelectedItem="{Binding IconSize}" />
+      </Grid>
+
+      <!-- Behaviour -->
+      <TextBlock Classes="section" Text="Behaviour" />
+      <CheckBox Content="Lock all Gridfinities in place" IsChecked="{Binding LockAll}" />
+      <CheckBox Content="Snap to screen edges" IsChecked="{Binding SnapToEdges}" />
+      <CheckBox Content="Snap to other Gridfinities" IsChecked="{Binding SnapToNeighbors}" />
+      <CheckBox Content="Start at login" IsChecked="{Binding StartAtLogin}" />
+
+      <!-- Quick hide -->
+      <TextBlock Classes="section" Text="Quick hide" />
+      <CheckBox Content="Show the floating Show/Hide button" IsChecked="{Binding QuickHidePillVisible}" />
+      <TextBlock Classes="note" IsVisible="{Binding ShowTrayNote}"
+                 Text="No tray icon is available on this desktop, so the button always stays visible." />
+      <CheckBox Content="Keep the button above other windows" IsChecked="{Binding PillStayOnTop}" />
+      <Grid Classes="row" ColumnDefinitions="*,200">
+        <TextBlock Text="Button opacity" VerticalAlignment="Center" />
+        <Slider Grid.Column="1" Minimum="30" Maximum="100" Value="{Binding PillOpacityPercent}" />
+      </Grid>
+      <StackPanel Name="HotkeySection" IsVisible="{Binding ShowHotkey}" Margin="0,6,0,0">
+        <Grid Classes="row" ColumnDefinitions="*,200">
+          <TextBlock Text="Global shortcut" VerticalAlignment="Center" />
+          <TextBlock Grid.Column="1" Text="{Binding HotkeyText}" FontWeight="SemiBold" VerticalAlignment="Center" />
+        </Grid>
+      </StackPanel>
+    </StackPanel>
+  </ScrollViewer>
+</Window>

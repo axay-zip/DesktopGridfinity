@@ -1,0 +1,14 @@
+<Window xmlns="https://github.com/avaloniaui"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        x:Class="DesktopGridfinity.CrossPlatform.Views.Dialogs.TextPromptDialog"
+        Width="360" SizeToContent="Height" CanResize="False"
+        WindowStartupLocation="CenterScreen" ShowInTaskbar="False">
+  <StackPanel Margin="18" Spacing="12">
+    <TextBlock Name="PromptText" TextWrapping="Wrap" />
+    <TextBox Name="Input" />
+    <StackPanel Orientation="Horizontal" HorizontalAlignment="Right" Spacing="8">
+      <Button Name="OkButton" Content="OK" IsDefault="True" Classes="accent" MinWidth="80" />
+      <Button Name="CancelButton" Content="Cancel" IsCancel="True" MinWidth="80" />
+    </StackPanel>
+  </StackPanel>
+</Window>

@@ -172,4 +172,20 @@ public sealed class GridfinityViewModelTests
         f.Coordinator.Config.LockAllGridfinities = true;
         Assert.True(g.IsLocked);
     }
+
+    [Fact]
+    public void LinkTabToFolder_ReloadsTiles_WhenActiveTabIdIsUnset()
+    {
+        using var f = new CoordinatorFixture();
+        var g = f.Coordinator.Gridfinities[0];
+        g.Model.ActiveTabId = null!; // as in the default "Downloads Portal": first tab shown, no stored id
+        var folder = f.Dir.Combine("linked");
+        Directory.CreateDirectory(folder);
+        File.WriteAllText(Path.Combine(folder, "notes.txt"), "hi");
+
+        g.LinkTabToFolder(g.Tabs[0], folder);
+
+        Assert.True(g.IsActiveTabPortal);
+        Assert.Equal("notes.txt", Assert.Single(g.Items.Tiles).Name);
+    }
 }

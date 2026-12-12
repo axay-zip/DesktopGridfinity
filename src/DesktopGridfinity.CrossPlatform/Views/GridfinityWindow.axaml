@@ -1,0 +1,149 @@
+<Window xmlns="https://github.com/avaloniaui"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:vm="using:DesktopGridfinity.CrossPlatform.ViewModels"
+        x:Class="DesktopGridfinity.CrossPlatform.Views.GridfinityWindow"
+        x:DataType="vm:GridfinityViewModel"
+        x:CompileBindings="True"
+        Title="{Binding Title}"
+        SystemDecorations="None" ShowInTaskbar="False" CanResize="False"
+        Background="Transparent" MinWidth="180" MinHeight="36"
+        Width="320" Height="360">
+  <Panel>
+    <Border Name="Root" CornerRadius="{StaticResource Gf.WindowRadius}" ClipToBounds="True"
+            Background="{DynamicResource Gf.Background}"
+            BorderBrush="{DynamicResource Gf.Border}" BorderThickness="1">
+      <DockPanel>
+        <!-- Header: drag to move, double-click to rename -->
+        <Border Name="Header" DockPanel.Dock="Top" Height="34" Background="{DynamicResource Gf.HeaderTint}"
+                PointerPressed="OnHeaderPointerPressed" PointerMoved="OnHeaderPointerMoved"
+                PointerReleased="OnHeaderPointerReleased" DoubleTapped="OnHeaderDoubleTapped">
+          <Grid ColumnDefinitions="*,Auto" Margin="10,0,4,0">
+            <TextBlock Text="{Binding Title}" VerticalAlignment="Center" FontWeight="SemiBold" FontSize="13"
+                       TextTrimming="CharacterEllipsis" Foreground="{DynamicResource Gf.Foreground}" />
+            <StackPanel Grid.Column="1" Orientation="Horizontal" Spacing="2" VerticalAlignment="Center">
+              <Button Classes="gf-icon" ToolTip.Tip="Add tab" Command="{Binding AddTabCommand}">
+                <PathIcon Data="{StaticResource Gf.Icon.Add}" />
+              </Button>
+              <Button Name="RollButton" Classes="gf-icon" ToolTip.Tip="Roll up / expand" Command="{Binding ToggleRollUpCommand}">
+                <Panel>
+                  <PathIcon Data="{StaticResource Gf.Icon.ChevronUp}" IsVisible="{Binding !IsRolledUp}" />
+                  <PathIcon Data="{StaticResource Gf.Icon.ChevronDown}" IsVisible="{Binding IsRolledUp}" />
+                </Panel>
+              </Button>
+              <Button Name="MenuButton" Classes="gf-icon" ToolTip.Tip="More" Click="OnMenuClick">
+                <PathIcon Data="{StaticResource Gf.Icon.More}" />
+              </Button>
+            </StackPanel>
+          </Grid>
+        </Border>
+
+        <Grid Name="Body" RowDefinitions="Auto,*" IsVisible="{Binding !IsRolledUp}">
+          <!-- Tabs -->
+          <Border BorderThickness="0,0,0,1" BorderBrush="{DynamicResource Gf.Divider}" Padding="6,2,6,0">
+            <ScrollViewer HorizontalScrollBarVisibility="Hidden" VerticalScrollBarVisibility="Disabled">
+              <ItemsControl Name="TabStrip" ItemsSource="{Binding Tabs}">
+                <ItemsControl.ItemsPanel>
+                  <ItemsPanelTemplate><StackPanel Orientation="Horizontal" /></ItemsPanelTemplate>
+                </ItemsControl.ItemsPanel>
+                <ItemsControl.ItemTemplate>
+                  <DataTemplate x:DataType="vm:TabViewModel">
+                    <Button Classes="gf-tab" Classes.selected="{Binding IsSelected}" ToolTip.Tip="{Binding ToolTip}"
+                            Command="{Binding $parent[ItemsControl].((vm:GridfinityViewModel)DataContext).SelectTabCommand}"
+                            CommandParameter="{Binding}" ContextRequested="OnTabContextRequested"
+                            DoubleTapped="OnTabDoubleTapped">
+                      <StackPanel Orientation="Horizontal" Spacing="4">
+                        <PathIcon Data="{StaticResource Gf.Icon.Link}" Width="10" Height="10" IsVisible="{Binding IsPortal}" />
+                        <TextBlock Text="{Binding Title}" />
+                      </StackPanel>
+                    </Button>
+                  </DataTemplate>
+                </ItemsControl.ItemTemplate>
+              </ItemsControl>
+            </ScrollViewer>
+          </Border>
+
+          <!-- Tiles -->
+          <ScrollViewer Name="TilesScroller" Grid.Row="1" HorizontalScrollBarVisibility="Disabled" Padding="4">
+            <StackPanel>
+              <ItemsControl Name="Tiles" ItemsSource="{Binding Items.Tiles}">
+                <ItemsControl.ItemsPanel>
+                  <ItemsPanelTemplate><WrapPanel Orientation="Horizontal" /></ItemsPanelTemplate>
+                </ItemsControl.ItemsPanel>
+                <ItemsControl.ItemTemplate>
+                  <DataTemplate x:DataType="vm:ItemTileViewModel">
+                    <Border Classes="gf-tile" Classes.selected="{Binding IsSelected}" Width="{Binding TileWidth}"
+                            ToolTip.Tip="{Binding ToolTip}" Background="Transparent"
+                            Tapped="OnTileTapped" DoubleTapped="OnTileDoubleTapped" ContextRequested="OnTileContextRequested">
+                      <Panel>
+                        <!-- Grid modes: icon above label -->
+                        <StackPanel IsVisible="{Binding IsGrid}" Spacing="4" HorizontalAlignment="Center">
+                          <Panel Width="{Binding IconSize}" Height="{Binding IconSize}" HorizontalAlignment="Center">
+                            <Image Source="{Binding Icon}" IsVisible="{Binding HasIcon}" />
+                            <PathIcon Data="{StaticResource Gf.Icon.Folder}" IsVisible="{Binding ShowFolderGlyph}"
+                                      Width="{Binding FallbackGlyphSize}" Height="{Binding FallbackGlyphSize}" Foreground="{DynamicResource Gf.Accent}" />
+                            <PathIcon Data="{StaticResource Gf.Icon.File}" IsVisible="{Binding ShowFileGlyph}"
+                                      Width="{Binding FallbackGlyphSize}" Height="{Binding FallbackGlyphSize}" Foreground="{DynamicResource Gf.ForegroundMuted}" />
+                          </Panel>
+                          <Border Classes="gf-pill" Classes.on="{Binding ShowLabelPill}" HorizontalAlignment="Center">
+                            <TextBlock Text="{Binding Name}" FontSize="11" TextAlignment="Center" TextWrapping="Wrap"
+                                       MaxLines="2" TextTrimming="CharacterEllipsis" Foreground="{DynamicResource Gf.Foreground}" />
+                          </Border>
+                        </StackPanel>
+                        <!-- Compact list: icon beside label -->
+                        <StackPanel IsVisible="{Binding IsCompact}" Orientation="Horizontal" Spacing="6">
+                          <Panel Width="{Binding IconSize}" Height="{Binding IconSize}">
+                            <Image Source="{Binding Icon}" IsVisible="{Binding HasIcon}" />
+                            <PathIcon Data="{StaticResource Gf.Icon.Folder}" IsVisible="{Binding ShowFolderGlyph}"
+                                      Width="{Binding FallbackGlyphSize}" Height="{Binding FallbackGlyphSize}" Foreground="{DynamicResource Gf.Accent}" />
+                            <PathIcon Data="{StaticResource Gf.Icon.File}" IsVisible="{Binding ShowFileGlyph}"
+                                      Width="{Binding FallbackGlyphSize}" Height="{Binding FallbackGlyphSize}" Foreground="{DynamicResource Gf.ForegroundMuted}" />
+                          </Panel>
+                          <TextBlock Text="{Binding Name}" FontSize="12" VerticalAlignment="Center"
+                                     TextTrimming="CharacterEllipsis" Foreground="{DynamicResource Gf.Foreground}" />
+                        </StackPanel>
+                      </Panel>
+                    </Border>
+                  </DataTemplate>
+                </ItemsControl.ItemTemplate>
+              </ItemsControl>
+
+              <StackPanel Name="EmptyState" IsVisible="{Binding IsEmpty}" HorizontalAlignment="Center" Margin="12,24" Spacing="8">
+                <PathIcon Data="{StaticResource Gf.Icon.Download}" Width="32" Height="32" Opacity="0.5"
+                          Foreground="{DynamicResource Gf.Foreground}" />
+                <TextBlock Text="{Binding EmptyText}" FontSize="12" Opacity="0.8" TextWrapping="Wrap" TextAlignment="Center"
+                           Foreground="{DynamicResource Gf.Foreground}" />
+                <Button Content="Link a folder…" HorizontalAlignment="Center" IsVisible="{Binding !IsActiveTabPortal}"
+                        Click="OnLinkFolderClick" Focusable="False" />
+              </StackPanel>
+            </StackPanel>
+          </ScrollViewer>
+
+          <!-- Drop overlay (never blocks the drop) -->
+          <Panel Name="DropOverlay" Grid.Row="1" Margin="6" IsHitTestVisible="False" Opacity="0">
+            <Panel.Transitions>
+              <Transitions><DoubleTransition Property="Opacity" Duration="0:0:0.12" /></Transitions>
+            </Panel.Transitions>
+            <Rectangle RadiusX="6" RadiusY="6" Fill="{DynamicResource Gf.DropOverlay}" Stroke="{DynamicResource Gf.Accent}"
+                       StrokeThickness="2" StrokeDashArray="4,3" />
+            <StackPanel HorizontalAlignment="Center" VerticalAlignment="Center" Spacing="6">
+              <PathIcon Data="{StaticResource Gf.Icon.Download}" Width="28" Height="28" Foreground="{DynamicResource Gf.Accent}" />
+              <TextBlock Text="{Binding DropText}" FontSize="13" FontWeight="SemiBold" TextWrapping="Wrap" TextAlignment="Center"
+                         Margin="12,0" Foreground="{DynamicResource Gf.Foreground}" />
+            </StackPanel>
+          </Panel>
+        </Grid>
+      </DockPanel>
+    </Border>
+
+    <!-- Resize edges (hidden when locked or rolled up) -->
+    <Border Name="ResizeRight" Classes="gf-resize" Width="5" HorizontalAlignment="Right" Margin="0,8"
+            Cursor="SizeWestEast" IsVisible="{Binding ShowResizeHandles}" PointerPressed="OnResizePointerPressed" Tag="East" />
+    <Border Name="ResizeLeft" Classes="gf-resize" Width="5" HorizontalAlignment="Left" Margin="0,8"
+            Cursor="SizeWestEast" IsVisible="{Binding ShowResizeHandles}" PointerPressed="OnResizePointerPressed" Tag="West" />
+    <Border Name="ResizeBottom" Classes="gf-resize" Height="5" VerticalAlignment="Bottom" Margin="8,0"
+            Cursor="SizeNorthSouth" IsVisible="{Binding ShowResizeHandles}" PointerPressed="OnResizePointerPressed" Tag="South" />
+    <Border Name="ResizeCorner" Classes="gf-resize" Width="10" Height="10" CornerRadius="0,0,8,0"
+            HorizontalAlignment="Right" VerticalAlignment="Bottom" Cursor="BottomRightCorner"
+            IsVisible="{Binding ShowResizeHandles}" PointerPressed="OnResizePointerPressed" Tag="SouthEast" />
+  </Panel>
+</Window>

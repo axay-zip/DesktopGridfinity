@@ -48,7 +48,14 @@ public sealed partial class GridfinityViewModel : ObservableObject
 
     public bool IsEmpty => Items.IsEmpty;
 
-    public string EmptyText => IsActiveTabPortal ? "This folder is empty" : "Drop files, folders or apps here";
+    public string EmptyText => IsActiveTabPortal ? "This folder is empty" : "Drag files, folders or shortcuts here";
+
+    public string DropText => IsActiveTabPortal
+        ? $"Drop into {Path.GetFileName(ActiveTab.FolderPortalPath!.TrimEnd(Path.DirectorySeparatorChar, Path.AltDirectorySeparatorChar))}"
+        : $"Drop to add to {ActiveTab.Title}";
+
+    /// <summary>Resize edges are shown only while the panel is unlocked and expanded.</summary>
+    public bool ShowResizeHandles => !IsLocked && !IsRolledUp;
 
     /// <summary>The last on-screen bounds in physical pixels, reported by the window (used as a snap neighbour).</summary>
     public ScreenRect? PhysicalBounds { get; set; }
@@ -82,13 +89,14 @@ public sealed partial class GridfinityViewModel : ObservableObject
     {
         if (Model.IsRolledUp == value) return;
         Model.IsRolledUp = value;
+        OnPropertyChanged(nameof(ShowResizeHandles));
         _coordinator.Save();
     }
 
     [RelayCommand]
     private void SelectTab(TabViewModel? tab)
     {
-        if (tab is null || tab.Tab.Id == Model.ActiveTabId) return;
+        if (tab is null || ReferenceEquals(tab.Tab, ActiveTab)) return;
         Model.ActiveTabId = tab.Tab.Id;
         foreach (var t in Tabs) t.IsSelected = ReferenceEquals(t, tab);
         _coordinator.Save();
@@ -113,6 +121,7 @@ public sealed partial class GridfinityViewModel : ObservableObject
     {
         Model.IsLocked = !Model.IsLocked;
         OnPropertyChanged(nameof(IsLocked));
+        OnPropertyChanged(nameof(ShowResizeHandles));
         _coordinator.Save();
     }
 
@@ -129,8 +138,9 @@ public sealed partial class GridfinityViewModel : ObservableObject
     public void RemoveTab(TabViewModel tab)
     {
         if (Model.Tabs.Count <= 1) return;
+        var wasActive = ReferenceEquals(tab.Tab, ActiveTab);
         Model.Tabs.Remove(tab.Tab);
-        if (Model.ActiveTabId == tab.Tab.Id)
+        if (wasActive)
             Model.ActiveTabId = Model.Tabs[0].Id;
         _coordinator.Save();
         RebuildTabs();
@@ -143,7 +153,7 @@ public sealed partial class GridfinityViewModel : ObservableObject
             tab.Tab.Title = Path.GetFileName(folder!.TrimEnd('/', '\\')) is { Length: > 0 } name ? name : tab.Tab.Title;
         tab.Refresh();
         _coordinator.Save();
-        if (tab.Tab.Id == Model.ActiveTabId)
+        if (ReferenceEquals(tab.Tab, ActiveTab))
             ReloadItems();
     }
 
@@ -246,6 +256,7 @@ public sealed partial class GridfinityViewModel : ObservableObject
     {
         Palette = BuildPalette();
         OnPropertyChanged(nameof(IsLocked));
+        OnPropertyChanged(nameof(ShowResizeHandles));
         ReloadItems();
     }
 
@@ -264,6 +275,7 @@ public sealed partial class GridfinityViewModel : ObservableObject
         OnPropertyChanged(nameof(IsEmpty));
         OnPropertyChanged(nameof(EmptyText));
         OnPropertyChanged(nameof(IsActiveTabPortal));
+        OnPropertyChanged(nameof(DropText));
         ItemsReloaded?.Invoke(this, EventArgs.Empty);
     }
 
