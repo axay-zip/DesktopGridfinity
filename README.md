@@ -47,7 +47,10 @@ flowchart TB
     Setup["DesktopGridfinity.Setup (Self-Contained Fluent Installer)"]
     Core["DesktopGridfinity.Core (.NET 8)"]
     Interop["DesktopGridfinity.Interop (Win32 / DWM / Shell)"]
+    XPlat["DesktopGridfinity.CrossPlatform (Avalonia, macOS + Linux)"]
 
+    XPlat -->|"Same config, layout engine, palettes and transfers"| Core
+    XPlat -->|"AppKit / Carbon on macOS, X11 / freedesktop on Linux"| PlatformSvc["IPlatformServices"]
     App -->|"GridfinityWindow, QuickHideButtonWindow, SettingsWindow, TrayIconService"| Core
     App -->|"DWM Backdrops, Desktop Z-Order, Shell Icons & Drops, Hotkeys"| Interop
     Setup -->|"Extracts Embedded Payload, Verifies Runtime Signature, Registers Uninstaller"| App
@@ -75,6 +78,32 @@ flowchart TB
 
 ---
 
+## macOS & Linux
+
+Version 2.0 adds a macOS and Linux app built with Avalonia. It shares `DesktopGridfinity.Core` with the
+Windows app, so tabs, linked folders, drag-and-drop, themes, snapping and `config.json` behave the same. The Windows
+app is unchanged. What each desktop supports is listed in [docs/platform-support.md](docs/platform-support.md).
+
+### macOS (13 Ventura or later)
+1. Download `DesktopGridfinity-macos-arm64.zip` (Apple silicon) or `DesktopGridfinity-macos-x64.zip` (Intel) from
+   GitHub Releases, unzip it and move **DesktopGridfinity.app** to **Applications**.
+2. The build is not notarised, so the first launch is blocked: **right-click the app → Open → Open**, or open
+   **System Settings → Privacy & Security** and click **Open Anyway**. (Terminal alternative:
+   `xattr -dr com.apple.quarantine /Applications/DesktopGridfinity.app`.)
+3. The app lives in the menu bar (no Dock icon). Ctrl+Option+H shows or hides the panels.
+4. To uninstall, turn off **Start at login** in Settings, then delete the app. Settings stay in
+   `~/Library/Application Support/DesktopGridfinity`.
+
+### Linux (x64)
+1. Download `DesktopGridfinity-linux-x64.tar.gz`, extract it and run `./install.sh` (no root needed; it installs
+   into `~/.local/share/desktopgridfinity` and adds an app-menu entry).
+2. Start **DesktopGridfinity** from your app menu.
+3. To uninstall, run `./install.sh --uninstall`. Settings stay in `~/.config/DesktopGridfinity`.
+
+**Wayland:** the app runs through XWayland. Keeping panels below other windows is best effort, and the global
+hotkey is unavailable. Use the floating Show/Hide button instead. On GNOME without the AppIndicator extension there
+is no tray icon, so the Show/Hide button is always shown.
+
 ## Build from Source
 
 ### Prerequisites
@@ -97,6 +126,15 @@ dotnet run --project src/DesktopGridfinity.App/DesktopGridfinity.App.csproj
 
 # Build the standalone single-file installer (outputs dist/DesktopGridfinity-Setup.exe)
 powershell -NoProfile -ExecutionPolicy Bypass -File scripts/Build-Installer.ps1
+```
+
+On macOS or Linux (the WPF projects need Windows, so use the cross-platform solution filter):
+
+```bash
+dotnet test DesktopGridfinity.CrossPlatform.slnf
+dotnet run --project src/DesktopGridfinity.CrossPlatform
+packaging/macos/build-app.sh osx-arm64        # on a Mac: DesktopGridfinity.app + zip in artifacts/macos
+packaging/linux/build-tarball.sh linux-x64    # tarball with install.sh in artifacts/linux
 ```
 
 ---

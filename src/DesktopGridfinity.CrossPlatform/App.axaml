@@ -1,0 +1,27 @@
+<Application xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             x:Class="DesktopGridfinity.CrossPlatform.App"
+             RequestedThemeVariant="Default"
+             Name="DesktopGridfinity">
+  <Application.Styles>
+    <FluentTheme />
+    <StyleInclude Source="avares://DesktopGridfinity/Styles/Gridfinity.axaml" />
+  </Application.Styles>
+
+  <TrayIcon.Icons>
+    <TrayIcons>
+      <TrayIcon Icon="/Assets/icon.png" ToolTipText="DesktopGridfinity" Clicked="OnTrayClicked">
+        <TrayIcon.Menu>
+          <NativeMenu>
+            <NativeMenuItem Header="Show/Hide Gridfinities" Click="OnToggleQuickHide" />
+            <NativeMenuItem Header="New Gridfinity" Click="OnNewGridfinity" />
+            <NativeMenuItemSeparator />
+            <NativeMenuItem Header="Settings…" Click="OnSettings" />
+            <NativeMenuItemSeparator />
+            <NativeMenuItem Header="Quit" Click="OnQuit" />
+          </NativeMenu>
+        </TrayIcon.Menu>
+      </TrayIcon>
+    </TrayIcons>
+  </TrayIcon.Icons>
+</Application>

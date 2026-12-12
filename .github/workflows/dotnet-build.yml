@@ -8,6 +8,9 @@ on:
     branches: [ main, master ]
   workflow_dispatch:
 
+env:
+  AVALONIA_TELEMETRY_OPTOUT: '1'
+
 jobs:
   build-and-package:
     runs-on: windows-latest
@@ -21,11 +24,13 @@ jobs:
         with:
           dotnet-version: '8.0.x'
 
+      # Windows-only projects: the Avalonia app is built and tested in its own jobs, so a problem there can never
+      # block the Windows installer.
       - name: Restore dependencies
-        run: dotnet restore DesktopGridfinity.sln
+        run: dotnet restore DesktopGridfinity.Windows.slnf
 
       - name: Build Release
-        run: dotnet build DesktopGridfinity.sln --configuration Release --no-restore
+        run: dotnet build DesktopGridfinity.Windows.slnf --configuration Release --no-restore
 
       - name: Run Unit Tests
         run: dotnet test tests/DesktopGridfinity.Core.Tests/DesktopGridfinity.Core.Tests.csproj --configuration Release --no-build --verbosity normal
@@ -60,10 +65,125 @@ jobs:
           name: DesktopGridfinity-win-x64-Portable-SelfContained
           path: artifacts/portable/
 
-      - name: Publish GitHub Release on Version Tag
-        if: startsWith(github.ref, 'refs/tags/v')
+
+  core-tests:
+    name: Core tests (${{ matrix.os }})
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, macos-latest]
+    runs-on: ${{ matrix.os }}
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup .NET 8 SDK
+        uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: '8.0.x'
+
+      - name: Run Core tests
+        run: dotnet test tests/DesktopGridfinity.Core.Tests/DesktopGridfinity.Core.Tests.csproj --configuration Release
+
+  crossplatform:
+    name: CrossPlatform app tests (${{ matrix.os }})
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, macos-latest]
+    runs-on: ${{ matrix.os }}
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup .NET 8 SDK
+        uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: '8.0.x'
+
+      - name: Build and test (Core + Avalonia app)
+        run: dotnet test DesktopGridfinity.CrossPlatform.slnf --configuration Release
+
+  package-macos:
+    name: Package macOS (.app)
+    needs: crossplatform
+    runs-on: macos-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup .NET 8 SDK
+        uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: '8.0.x'
+
+      - name: Build DesktopGridfinity.app (Apple silicon and Intel)
+        run: |
+          for arch in arm64 x64; do
+            packaging/macos/build-app.sh "osx-$arch"
+            cp artifacts/macos/osx-$arch/DesktopGridfinity-*-osx-$arch.zip "artifacts/DesktopGridfinity-macos-$arch.zip"
+          done
+
+      - name: Upload macOS artifacts
+        uses: actions/upload-artifact@v4
+        with:
+          name: DesktopGridfinity-macos
+          path: artifacts/DesktopGridfinity-macos-*.zip
+
+
+  package-linux:
+    name: Package Linux (tarball)
+    needs: crossplatform
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup .NET 8 SDK
+        uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: '8.0.x'
+
+      - name: Build tarball
+        run: |
+          packaging/linux/build-tarball.sh linux-x64
+          cp artifacts/linux/DesktopGridfinity-*-linux-x64.tar.gz artifacts/DesktopGridfinity-linux-x64.tar.gz
+
+      - name: Smoke-test the installer in a throwaway home
+        run: |
+          mkdir -p "$RUNNER_TEMP/x" "$RUNNER_TEMP/home"
+          tar -C "$RUNNER_TEMP/x" -xzf artifacts/DesktopGridfinity-linux-x64.tar.gz
+          HOME="$RUNNER_TEMP/home" "$RUNNER_TEMP"/x/DesktopGridfinity-*/install.sh
+          test -x "$RUNNER_TEMP/home/.local/share/desktopgridfinity/DesktopGridfinity"
+          HOME="$RUNNER_TEMP/home" "$RUNNER_TEMP"/x/DesktopGridfinity-*/install.sh --uninstall
+          test ! -e "$RUNNER_TEMP/home/.local/share/desktopgridfinity"
+
+      - name: Upload Linux artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: DesktopGridfinity-linux-x64
+          path: artifacts/DesktopGridfinity-linux-x64.tar.gz
+
+  release:
+    name: Publish GitHub Release (version tags only)
+    # One job attaches every file, so parallel jobs never race to create the same release. It runs whenever the
+    # Windows build succeeded, even if a macOS or Linux package failed: the Windows release never waits on them.
+    needs: [build-and-package, package-macos, package-linux]
+    if: always() && startsWith(github.ref, 'refs/tags/v') && needs.build-and-package.result == 'success'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - name: Download build artifacts
+        uses: actions/download-artifact@v4
+        with:
+          path: dist
+
+      - name: Publish GitHub Release
         uses: softprops/action-gh-release@v2
         with:
           files: |
-            artifacts/installer/DesktopGridfinity-Setup.exe
-            artifacts/portable/DesktopGridfinity.exe
+            dist/DesktopGridfinity-win-x64-Setup/DesktopGridfinity-Setup.exe
+            dist/DesktopGridfinity-win-x64-Portable-SelfContained/DesktopGridfinity.exe
+            dist/DesktopGridfinity-macos/DesktopGridfinity-macos-*.zip
+            dist/DesktopGridfinity-linux-x64/DesktopGridfinity-linux-x64.tar.gz

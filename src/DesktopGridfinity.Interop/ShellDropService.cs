@@ -46,18 +46,12 @@ public static class ShellDropService
 
     public static bool IsDesktopPath(string path)
     {
-        if (string.IsNullOrWhiteSpace(path))
-            return false;
-
-        var parent = Path.GetDirectoryName(path.TrimEnd(Path.DirectorySeparatorChar));
-        if (string.IsNullOrWhiteSpace(parent))
-            return false;
-
-        var userDesktop = Environment.GetFolderPath(Environment.SpecialFolder.DesktopDirectory);
-        var publicDesktop = Environment.GetFolderPath(Environment.SpecialFolder.CommonDesktopDirectory);
-
-        return string.Equals(parent, userDesktop, StringComparison.OrdinalIgnoreCase) ||
-               string.Equals(parent, publicDesktop, StringComparison.OrdinalIgnoreCase);
+        string[] desktops =
+        [
+            Environment.GetFolderPath(Environment.SpecialFolder.DesktopDirectory),
+            Environment.GetFolderPath(Environment.SpecialFolder.CommonDesktopDirectory)
+        ];
+        return DesktopGridfinity.Core.Services.DesktopPaths.IsOnDesktop(path, desktops, DesktopGridfinity.Core.Platform.HostOs.Windows);
     }
 
     private static void AddIfValid(string? rawPath, HashSet<string> seen, List<DroppedShellEntry> entries)

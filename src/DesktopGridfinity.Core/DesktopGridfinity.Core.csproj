@@ -6,4 +6,7 @@
     <RootNamespace>DesktopGridfinity.Core</RootNamespace>
     <AssemblyName>DesktopGridfinity.Core</AssemblyName>
   </PropertyGroup>
+  <ItemGroup>
+    <InternalsVisibleTo Include="DesktopGridfinity.Core.Tests" />
+  </ItemGroup>
 </Project>

@@ -30,3 +30,6 @@ src/DesktopGridfinity.Setup/Payload/
 Thumbs.db
 Desktop.ini
 $RECYCLE.BIN/
+
+# Local session handoff notes
+handoff.md

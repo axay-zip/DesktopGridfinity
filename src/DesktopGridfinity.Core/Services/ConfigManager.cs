@@ -1,6 +1,7 @@
 using System.Text.Json;
 using System.Text.Json.Serialization;
 using DesktopGridfinity.Core.Models;
+using DesktopGridfinity.Core.Platform;
 
 namespace DesktopGridfinity.Core.Services;
 
@@ -27,7 +28,7 @@ public sealed class ConfigManager
     public ConfigManager(string? customDirectory = null)
     {
         ConfigDirectory = string.IsNullOrWhiteSpace(customDirectory)
-            ? Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData), "DesktopGridfinity")
+            ? AppPaths.DataRoot
             : customDirectory;
 
         ConfigFilePath = Path.Combine(ConfigDirectory, "config.json");
@@ -90,80 +91,8 @@ public sealed class ConfigManager
         }
     }
 
-    public static AppConfig CreateDefaultConfig()
-    {
-        var workspaceTabId = Guid.NewGuid().ToString("N");
-        var toolsTabId = Guid.NewGuid().ToString("N");
-        var downloadsPath = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.UserProfile), "Downloads");
-        var desktopPath = Environment.GetFolderPath(Environment.SpecialFolder.DesktopDirectory);
-        var windowsDir = Environment.GetFolderPath(Environment.SpecialFolder.Windows);
-        var systemDir = Environment.SystemDirectory;
-        var notepadPath = Path.Combine(systemDir, "notepad.exe");
-        var explorerPath = Path.Combine(windowsDir, "explorer.exe");
-
-        return new AppConfig
-        {
-            Gridfinities =
-            [
-                new GridfinityConfig
-                {
-                    Title = "Workspace & Quick Launch",
-                    NormalizedBounds = new NormalizedRect(0.02, 0.04, 0.25, 0.44),
-                    ActiveTabId = workspaceTabId,
-                    ActiveResizeEdge = ResizeEdge.Right,
-                    Tabs =
-                    [
-                        new GridfinityTab
-                        {
-                            Id = workspaceTabId,
-                            Title = "Shortcuts",
-                            Items =
-                            [
-                                new GridfinityItem
-                                {
-                                    Name = "Desktop Folder",
-                                    TargetPath = desktopPath,
-                                    IsFolder = true
-                                }
-                            ]
-                        },
-                        new GridfinityTab
-                        {
-                            Id = toolsTabId,
-                            Title = "Utilities",
-                            Items =
-                            [
-                                new GridfinityItem
-                                {
-                                    Name = "Notepad",
-                                    TargetPath = File.Exists(notepadPath) ? notepadPath : "notepad.exe"
-                                },
-                                new GridfinityItem
-                                {
-                                    Name = "Explorer",
-                                    TargetPath = File.Exists(explorerPath) ? explorerPath : "explorer.exe"
-                                }
-                            ]
-                        }
-                    ]
-                },
-                new GridfinityConfig
-                {
-                    Title = "Downloads Portal",
-                    NormalizedBounds = new NormalizedRect(0.02, 0.52, 0.25, 0.40),
-                    ActiveResizeEdge = ResizeEdge.Right,
-                    Tabs =
-                    [
-                        new GridfinityTab
-                        {
-                            Title = "Downloads",
-                            FolderPortalPath = Directory.Exists(downloadsPath) ? downloadsPath : null
-                        }
-                    ]
-                }
-            ]
-        };
-    }
+    public static AppConfig CreateDefaultConfig() =>
+        DefaultConfigFactory.Create(HostOsInfo.Current, SystemFolders.Current(), p => File.Exists(p) || Directory.Exists(p));
 
     private static AppConfig NormalizeLoadedConfig(AppConfig cfg)
     {
@@ -174,8 +103,10 @@ public sealed class ConfigManager
         cfg.GlobalOpacity = Math.Clamp(cfg.GlobalOpacity, 0.05, 1.0);
         cfg.SnapDistanceDip = Math.Clamp(cfg.SnapDistanceDip, 0.0, 48.0);
 
-        var systemDir = Environment.SystemDirectory;
-        var windowsDir = Environment.GetFolderPath(Environment.SpecialFolder.Windows);
+        // Bare "notepad.exe"/"explorer.exe" from a first run without full paths: Windows-only fix-up.
+        var isWindows = HostOsInfo.Current == HostOs.Windows;
+        var systemDir = isWindows ? Environment.SystemDirectory : "";
+        var windowsDir = isWindows ? Environment.GetFolderPath(Environment.SpecialFolder.Windows) : "";
 
         foreach (var g in cfg.Gridfinities)
         {
@@ -192,6 +123,8 @@ public sealed class ConfigManager
                 tab.Items ??= [];
                 foreach (var item in tab.Items)
                 {
+                    if (!isWindows)
+                        continue;
                     if (string.Equals(item.TargetPath, "notepad.exe", StringComparison.OrdinalIgnoreCase))
                     {
                         var full = Path.Combine(systemDir, "notepad.exe");

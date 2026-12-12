@@ -1,0 +1,24 @@
+<Window xmlns="https://github.com/avaloniaui"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:vm="using:DesktopGridfinity.CrossPlatform.ViewModels"
+        x:Class="DesktopGridfinity.CrossPlatform.Views.QuickHideWindow"
+        x:DataType="vm:QuickHideViewModel" x:CompileBindings="True"
+        Title="DesktopGridfinity"
+        SystemDecorations="None" ShowInTaskbar="False" CanResize="False"
+        Background="Transparent" TransparencyLevelHint="Transparent"
+        SizeToContent="WidthAndHeight" Topmost="{Binding StayOnTop}" Opacity="{Binding PillOpacity}">
+  <Border Name="Pill" CornerRadius="16" Padding="4" BorderThickness="1"
+          Background="{DynamicResource SystemControlBackgroundAltHighBrush}"
+          BorderBrush="{DynamicResource SystemControlForegroundBaseLowBrush}">
+    <StackPanel Orientation="Horizontal" Spacing="2">
+      <!-- Grip: drag to move the pill -->
+      <Border Name="Grip" Width="10" Background="Transparent" Cursor="SizeAll" PointerPressed="OnGripPointerPressed">
+        <TextBlock Text="⋮" VerticalAlignment="Center" HorizontalAlignment="Center" Opacity="0.6" />
+      </Border>
+      <Button Name="ToggleButton" Command="{Binding ToggleCommand}" CornerRadius="12" Padding="12,4"
+              ToolTip.Tip="Show or hide all Gridfinities">
+        <TextBlock Text="{Binding Label}" FontWeight="SemiBold" />
+      </Button>
+    </StackPanel>
+  </Border>
+</Window>

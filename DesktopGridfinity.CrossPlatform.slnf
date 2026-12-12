@@ -1,0 +1,11 @@
+{
+  "solution": {
+    "path": "DesktopGridfinity.sln",
+    "projects": [
+      "src\\DesktopGridfinity.Core\\DesktopGridfinity.Core.csproj",
+      "src\\DesktopGridfinity.CrossPlatform\\DesktopGridfinity.CrossPlatform.csproj",
+      "tests\\DesktopGridfinity.Core.Tests\\DesktopGridfinity.Core.Tests.csproj",
+      "tests\\DesktopGridfinity.CrossPlatform.Tests\\DesktopGridfinity.CrossPlatform.Tests.csproj"
+    ]
+  }
+}

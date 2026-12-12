@@ -110,22 +110,7 @@ public sealed class GridfinityCoordinator : IDisposable
         if (Config.AreGridfinitiesHidden)
             ToggleQuickHide();
 
-        var primary = _monitors.FirstOrDefault(m => m.IsPrimary) ?? _monitors.FirstOrDefault();
-        var offset = (Config.Gridfinities.Count % 6) * 0.035;
-        var gridfinity = new GridfinityConfig
-        {
-            Title = $"Gridfinity {Config.Gridfinities.Count + 1}",
-            MonitorDeviceName = primary?.DeviceName ?? string.Empty,
-            MonitorEdidHash = primary?.EdidHash ?? string.Empty,
-            ActiveResizeEdge = ResizeEdge.Right,
-            NormalizedBounds = new NormalizedRect(
-                Math.Min(0.65, 0.28 + offset),
-                Math.Min(0.55, 0.08 + offset),
-                0.24,
-                0.38)
-        };
-
-        Config.Gridfinities.Add(gridfinity);
+        var gridfinity = LayoutEngine.CreateNewGridfinity(Config, _monitors);
         SaveConfig();
         SpawnGridfinityWindow(gridfinity);
         StateChanged?.Invoke(this, EventArgs.Empty);
@@ -230,49 +215,16 @@ public sealed class GridfinityCoordinator : IDisposable
         _monitors = MonitorService.GetMonitors();
         var rect = DesktopWindowPinningService.GetWindowBoundsPhysical(movedWindow);
 
-        var centerX = rect.Left + (rect.Width / 2.0);
-        var centerY = rect.Top + (rect.Height / 2.0);
-        var targetMonitor = _monitors.FirstOrDefault(m =>
-            centerX >= m.WorkingArea.Left && centerX <= m.WorkingArea.Right &&
-            centerY >= m.WorkingArea.Top && centerY <= m.WorkingArea.Bottom)
-            ?? ScreenCoordinateService.FindBestMonitor(movedWindow.Gridfinity.MonitorDeviceName, movedWindow.Gridfinity.MonitorEdidHash, _monitors);
-
-        if (targetMonitor is null)
-            return;
-
         var neighborRects = _gridfinityWindows
             .Where(w => w != movedWindow && w.IsVisible)
             .Select(DesktopWindowPinningService.GetWindowBoundsPhysical)
             .ToList();
 
-        var snapThresholdPx = Config.SnapDistanceDip * targetMonitor.DpiScale;
-        var minW = ScreenCoordinateService.DefaultMinGridfinityWidth * targetMonitor.DpiScale;
-        var minH = ScreenCoordinateService.DefaultMinGridfinityHeight * targetMonitor.DpiScale;
+        var placement = LayoutEngine.SnapAndCommit(Config, movedWindow.Gridfinity, rect, neighborRects, _monitors);
+        if (placement is null)
+            return;
 
-        var clampedWidth = Math.Max(minW, Math.Min(rect.Width, targetMonitor.WorkingArea.Width));
-        var clampedHeight = movedWindow.Gridfinity.IsRolledUp
-            ? rect.Height
-            : Math.Max(minH, Math.Min(rect.Height, targetMonitor.WorkingArea.Height));
-
-        var snapped = ScreenCoordinateService.ApplyMagneticSnap(
-            new ScreenRect(rect.Left, rect.Top, clampedWidth, clampedHeight),
-            targetMonitor.WorkingArea,
-            neighborRects,
-            Config.SnapToEdges,
-            Config.SnapToNeighbors,
-            snapThresholdPx);
-
-        movedWindow.ApplyPhysicalScreenRect(snapped, targetMonitor.DpiScale);
-        movedWindow.Gridfinity.MonitorDeviceName = targetMonitor.DeviceName;
-        movedWindow.Gridfinity.MonitorEdidHash = targetMonitor.EdidHash;
-
-        var heightForNorm = movedWindow.Gridfinity.IsRolledUp
-            ? movedWindow.Gridfinity.NormalizedBounds.Height * targetMonitor.WorkingArea.Height
-            : snapped.Height;
-
-        movedWindow.Gridfinity.NormalizedBounds = ScreenCoordinateService.ToNormalized(
-            new ScreenRect(snapped.Left, snapped.Top, snapped.Width, heightForNorm),
-            targetMonitor.WorkingArea);
+        movedWindow.ApplyPhysicalScreenRect(placement.PhysicalRect, placement.Monitor.DpiScale);
 
         SaveTopologyProfile();
         SaveConfig();
@@ -347,21 +299,11 @@ public sealed class GridfinityCoordinator : IDisposable
 
     private void PositionGridfinityOnBestMonitor(GridfinityWindow window)
     {
-        var monitor = ScreenCoordinateService.FindBestMonitor(
-            window.Gridfinity.MonitorDeviceName,
-            window.Gridfinity.MonitorEdidHash,
-            _monitors);
-
-        if (monitor is null)
+        var placement = LayoutEngine.ComputeInitialPlacement(window.Gridfinity, _monitors);
+        if (placement is null)
             return;
 
-        var physicalRect = ScreenCoordinateService.FromNormalized(
-            window.Gridfinity.NormalizedBounds,
-            monitor.WorkingArea,
-            ScreenCoordinateService.DefaultMinGridfinityWidth * monitor.DpiScale,
-            ScreenCoordinateService.DefaultMinGridfinityHeight * monitor.DpiScale);
-
-        window.ApplyPhysicalScreenRect(physicalRect, monitor.DpiScale);
+        window.ApplyPhysicalScreenRect(placement.PhysicalRect, placement.Monitor.DpiScale);
     }
 
     private void ApplyThemeAndAccent()
@@ -391,21 +333,7 @@ public sealed class GridfinityCoordinator : IDisposable
         Application.Current.Dispatcher.BeginInvoke(() =>
         {
             _monitors = MonitorService.GetMonitors();
-            var topologyKey = ScreenCoordinateService.ComputeTopologyKey(_monitors);
-
-            if (Config.MonitorProfiles.TryGetValue(topologyKey, out var snapshots))
-            {
-                foreach (var snap in snapshots)
-                {
-                    var gridfinity = Config.Gridfinities.FirstOrDefault(g => g.Id == snap.GridfinityId);
-                    if (gridfinity is not null)
-                    {
-                        gridfinity.MonitorDeviceName = snap.MonitorDeviceName;
-                        gridfinity.MonitorEdidHash = snap.MonitorEdidHash;
-                        gridfinity.NormalizedBounds = snap.NormalizedBounds;
-                    }
-                }
-            }
+            LayoutEngine.ApplyTopologyProfile(Config, _monitors);
 
             foreach (var gw in _gridfinityWindows)
                 PositionGridfinityOnBestMonitor(gw);
@@ -421,17 +349,7 @@ public sealed class GridfinityCoordinator : IDisposable
             Application.Current.Dispatcher.BeginInvoke(SaveAndApplyTheme);
     }
 
-    private void SaveTopologyProfile()
-    {
-        var key = ScreenCoordinateService.ComputeTopologyKey(_monitors);
-        Config.MonitorProfiles[key] = Config.Gridfinities.Select(g => new GridfinityLayoutSnapshot
-        {
-            GridfinityId = g.Id,
-            MonitorDeviceName = g.MonitorDeviceName,
-            MonitorEdidHash = g.MonitorEdidHash,
-            NormalizedBounds = g.NormalizedBounds
-        }).ToList();
-    }
+    private void SaveTopologyProfile() => LayoutEngine.CaptureTopologyProfile(Config, _monitors);
 
     public static Color ParseColorOrDefault(string? hex, Color fallback)
     {

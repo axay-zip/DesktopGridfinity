@@ -1,4 +1,5 @@
 using DesktopGridfinity.Core.Models;
+using DesktopGridfinity.Core.Platform;
 
 namespace DesktopGridfinity.Core.Services;
 
@@ -10,7 +11,7 @@ public static class DesktopItemTransferService
     public static string GetItemsStorageDirectory(string gridfinityId, string? appDataOverride = null)
     {
         var baseDir = string.IsNullOrWhiteSpace(appDataOverride)
-            ? Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData), "DesktopGridfinity")
+            ? AppPaths.DataRoot
             : appDataOverride;
 
         return Path.Combine(baseDir, "Items", gridfinityId);
@@ -33,18 +34,37 @@ public static class DesktopItemTransferService
         return Path.Combine(directory, $"{stem}_{Guid.NewGuid():N}{ext}");
     }
 
-    public static string FormatDisplayName(string path)
+    public static string FormatDisplayName(string path) => FormatDisplayName(path, HostOsInfo.Current);
+
+    /// <summary>The file name, without the extension when it is a shortcut/launcher type on <paramref name="os"/>.</summary>
+    public static string FormatDisplayName(string path, HostOs os)
     {
-        var name = Path.GetFileName(path.TrimEnd(Path.DirectorySeparatorChar, Path.AltDirectorySeparatorChar));
-        if (name.EndsWith(".lnk", StringComparison.OrdinalIgnoreCase) ||
-            name.EndsWith(".url", StringComparison.OrdinalIgnoreCase))
+        var name = PathRules.GetFileName(path, os);
+        foreach (var ext in PathRules.ShortcutExtensions(os))
         {
-            return Path.GetFileNameWithoutExtension(name);
+            if (name.Length > ext.Length && name.EndsWith(ext, StringComparison.OrdinalIgnoreCase))
+                return name[..^ext.Length];
         }
         return name;
     }
 
-    public static bool TryMoveEntry(string source, string destination, bool isFolder)
+    public static bool TryMoveEntry(string source, string destination, bool isFolder) =>
+        TryMoveEntry(source, destination, isFolder, Directory.Move);
+
+    /// <summary>
+    /// Moves a file or folder. A folder that <see cref="Directory.Move"/> cannot move because the destination is on
+    /// another device or volume is copied and then deleted. Any other failure (a locked or open file, missing
+    /// permission) leaves everything where it was and returns false. If the copy fails, the partial copy is
+    /// removed; if deleting the source fails partway, the deleted files are put back and the copy is removed, so a
+    /// folder is never left split between two places.
+    /// </summary>
+    internal static bool TryMoveEntry(
+        string source,
+        string destination,
+        bool isFolder,
+        Action<string, string> directoryMove,
+        Action<string, string>? copyFile = null,
+        Action<string>? deleteDirectory = null)
     {
         try
         {
@@ -52,17 +72,128 @@ public static class DesktopItemTransferService
             if (!string.IsNullOrWhiteSpace(destDir))
                 Directory.CreateDirectory(destDir);
 
-            if (isFolder)
-                Directory.Move(source, destination);
-            else
-                File.Move(source, destination);
+            if (!isFolder)
+            {
+                File.Move(source, destination); // already copies across volumes
+                return true;
+            }
 
-            return true;
+            if (IsInside(destination, source, HostOsInfo.Current))
+                return false;
+
+            try
+            {
+                directoryMove(source, destination);
+                return true;
+            }
+            catch (IOException ex) when (IsCrossDeviceFailure(ex, source, destination, HostOsInfo.Current)
+                                         && Directory.Exists(source) && !Directory.Exists(destination))
+            {
+                return CopyThenDelete(source, destination,
+                    copyFile ?? ((from, to) => File.Copy(from, to)),
+                    deleteDirectory ?? (dir => Directory.Delete(dir, recursive: true)));
+            }
         }
         catch
         {
             return false;
         }
+    }
+
+    private const int EXDEV = 18;                                          // same value on Linux and macOS
+    private const int ERROR_NOT_SAME_DEVICE = unchecked((int)0x80070011);
+
+    /// <summary>
+    /// True only when <paramref name="ex"/> means "source and destination are on different devices": EXDEV on
+    /// Linux and macOS; on Windows ERROR_NOT_SAME_DEVICE, or any failure between different drive roots (.NET
+    /// refuses those before trying).
+    /// </summary>
+    internal static bool IsCrossDeviceFailure(IOException ex, string source, string destination, HostOs os)
+    {
+        if (os != HostOs.Windows)
+            return ex.HResult == EXDEV;
+
+        return ex.HResult == ERROR_NOT_SAME_DEVICE
+            || !string.Equals(WindowsRoot(source), WindowsRoot(destination), StringComparison.OrdinalIgnoreCase);
+    }
+
+    private static string WindowsRoot(string path)
+    {
+        if (path.Length >= 2 && path[1] == ':')
+            return path[..2];
+        if (path.StartsWith(@"\\", StringComparison.Ordinal))
+        {
+            var parts = path.TrimStart('\\').Split('\\');
+            return parts.Length >= 2 ? $@"\\{parts[0]}\{parts[1]}" : path;
+        }
+        return string.Empty;
+    }
+
+    private static bool IsInside(string candidate, string folder, HostOs os)
+    {
+        var sep = Path.DirectorySeparatorChar;
+        var c = Path.GetFullPath(candidate).TrimEnd(sep, Path.AltDirectorySeparatorChar) + sep;
+        var f = Path.GetFullPath(folder).TrimEnd(sep, Path.AltDirectorySeparatorChar) + sep;
+        return c.StartsWith(f, PathRules.Comparison(os));
+    }
+
+    private static bool CopyThenDelete(string source, string destination, Action<string, string> copyFile,
+        Action<string> deleteDirectory)
+    {
+        try
+        {
+            CopyDirectory(source, destination, copyFile);
+        }
+        catch
+        {
+            try { if (Directory.Exists(destination)) Directory.Delete(destination, recursive: true); }
+            catch { /* best effort: the source is still intact */ }
+            return false;
+        }
+
+        try
+        {
+            deleteDirectory(source);
+            return true;
+        }
+        catch
+        {
+            // Something in the source is locked. Put back what was already deleted so the folder stays whole in
+            // its original place, then drop the copy.
+            try
+            {
+                PutBackMissing(destination, source);
+            }
+            catch
+            {
+                return true; // the copy is the only complete version: keep it and point at it
+            }
+            try { Directory.Delete(destination, recursive: true); }
+            catch { /* best effort: the source is whole again */ }
+            return false;
+        }
+    }
+
+    private static void PutBackMissing(string copy, string original)
+    {
+        Directory.CreateDirectory(original);
+        foreach (var file in Directory.EnumerateFiles(copy))
+        {
+            var target = Path.Combine(original, Path.GetFileName(file));
+            if (!File.Exists(target))
+                File.Copy(file, target);
+        }
+        foreach (var dir in Directory.EnumerateDirectories(copy))
+            PutBackMissing(dir, Path.Combine(original, Path.GetFileName(dir)));
+    }
+
+    private static void CopyDirectory(string source, string destination, Action<string, string> copyFile)
+    {
+        Directory.CreateDirectory(destination);
+        foreach (var file in Directory.EnumerateFiles(source))
+            copyFile(file, Path.Combine(destination, Path.GetFileName(file)));
+        foreach (var dir in Directory.EnumerateDirectories(source))
+            CopyDirectory(dir, Path.Combine(destination, Path.GetFileName(dir)), copyFile);
     }
 
     public static GridfinityItem? ImportEntry(
