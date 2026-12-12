@@ -6,6 +6,7 @@ using System.Windows.Controls;
 using System.Windows.Input;
 using DesktopGridfinity.App.Services;
 using DesktopGridfinity.Core.Models;
+using DesktopGridfinity.Core.Theming;
 using DesktopGridfinity.Interop;
 using Wpf.Ui.Controls;
 using KeyEventArgs = System.Windows.Input.KeyEventArgs;
@@ -28,6 +29,8 @@ public partial class SettingsWindow : FluentWindow
         BackdropCombo.ItemsSource = Enum.GetValues<BackdropMaterial>();
         BackgroundStyleCombo.ItemsSource = Enum.GetValues<BackgroundStyleMode>();
         IconSizeCombo.ItemsSource = Enum.GetValues<IconSizeMode>();
+        ThemePresetCombo.ItemsSource = ThemePresets.All;
+        ThemePresetCombo.SelectedIndex = 0;
 
         ResizeEdgeCombo.ItemsSource = Enum.GetValues<ResizeEdge>();
         GridfinityBackdropCombo.ItemsSource = Enum.GetValues<BackdropMaterial>();
@@ -151,6 +154,14 @@ public partial class SettingsWindow : FluentWindow
         cfg.SnapToNeighbors = SnapNeighborsCheck.IsChecked == true;
 
         _coordinator.SaveAndApplyTheme();
+    }
+
+    private void OnApplyPresetClick(object sender, RoutedEventArgs e)
+    {
+        if (ThemePresetCombo.SelectedItem is not ThemePreset preset) return;
+        ThemePresets.ApplyTo(_coordinator.Config, preset);
+        _coordinator.SaveAndApplyTheme(); // refreshes every Gridfinity window
+        RefreshAll();
     }
 
     private void OnOpacitySliderChanged(object sender, RoutedPropertyChangedEventArgs<double> e)
