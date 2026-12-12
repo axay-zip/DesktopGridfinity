@@ -97,4 +97,26 @@ public sealed class ThemePresetsTests
         var preset = ThemePresets.FromWallpaper(new Rgba(0x40, 0x80, 0xC0), isDark: false);
         Assert.Equal("#CFDFEF", preset.PrimaryHex);
     }
+
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public void ApplyTo_SurfaceContrastsWithThemeText_ForEveryPreset(bool isDark)
+    {
+        // Text colours used by PaletteBuilder for each theme.
+        var text = isDark ? new Rgba(246, 248, 252) : new Rgba(17, 24, 39);
+
+        foreach (var preset in ThemePresets.All)
+        {
+            if (preset.ThemeMode is { } forced && (forced == AppThemeMode.Dark) != isDark)
+                continue; // The preset switches theme itself; the other case cannot occur.
+
+            var config = new AppConfig { ThemeMode = isDark ? AppThemeMode.Dark : AppThemeMode.Light };
+            ThemePresets.ApplyTo(config, preset, isDark);
+
+            var surface = ColorHex.ParseOrDefault(config.GlobalBackgroundColorHex, new Rgba(128, 128, 128));
+            Assert.True(Rgba.ContrastRatio(surface, text) >= 4.5,
+                $"{preset.Id} in {(isDark ? "dark" : "light")} theme: surface {config.GlobalBackgroundColorHex} has contrast {Rgba.ContrastRatio(surface, text):0.0}");
+        }
+    }
 }
