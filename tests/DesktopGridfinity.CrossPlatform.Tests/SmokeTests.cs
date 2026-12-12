@@ -1,3 +1,4 @@
+using DesktopGridfinity.CrossPlatform.Platform;
 using Avalonia;
 using Avalonia.Headless.XUnit;
 using DesktopGridfinity.Core.Services;
@@ -13,7 +14,7 @@ public sealed class SmokeTests
         Assert.IsType<App>(Application.Current);
 
         using var dir = new TempDir();
-        var coordinator = new AppCoordinator(new ConfigManager(dir.Path));
+        var coordinator = new AppCoordinator(new ConfigManager(dir.Path), new NullPlatformServices(), () => []);
 
         Assert.Equal(2, coordinator.Config.Gridfinities.Count);
         Assert.True(File.Exists(dir.Combine("config.json")));
