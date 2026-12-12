@@ -120,4 +120,24 @@ public sealed class AppCoordinatorTests
 
         Assert.False(f.Coordinator.QuickHide.IsVisible);
     }
+
+    [Fact]
+    public void IsDark_SystemMode_FollowsSystemPreference_WithoutTouchingAvalonia()
+    {
+        using var f = new CoordinatorFixture();
+        f.Coordinator.Config.ThemeMode = Core.Models.AppThemeMode.System;
+
+        f.Coordinator.SystemPrefersDark = true;
+        Assert.True(f.Coordinator.IsDark);
+
+        f.Coordinator.SystemPrefersDark = false;
+        Assert.False(f.Coordinator.IsDark);
+    }
+
+    [Fact]
+    public void Coordinator_CanBeBuiltOffTheUiThread()
+    {
+        var t = Task.Run(() => { using var f = new CoordinatorFixture(); return f.Coordinator.Gridfinities.Count; });
+        Assert.Equal(2, t.GetAwaiter().GetResult());
+    }
 }

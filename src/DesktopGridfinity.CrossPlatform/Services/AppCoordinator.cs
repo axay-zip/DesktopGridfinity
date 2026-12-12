@@ -1,6 +1,4 @@
 using System.Collections.ObjectModel;
-using Avalonia;
-using Avalonia.Styling;
 using DesktopGridfinity.Core.Models;
 using DesktopGridfinity.Core.Services;
 using DesktopGridfinity.Core.Theming;
@@ -48,11 +46,17 @@ public sealed class AppCoordinator
 
     public Rgba SystemAccent { get; set; } = DefaultAccent;
 
+    /// <summary>
+    /// The OS light/dark setting, kept current by App (from Application.ActualThemeVariant on the UI thread) so the
+    /// coordinator never touches Avalonia objects and can be used from any thread.
+    /// </summary>
+    public bool SystemPrefersDark { get; set; }
+
     public bool IsDark => Config.ThemeMode switch
     {
         AppThemeMode.Dark => true,
         AppThemeMode.Light => false,
-        _ => Application.Current?.ActualThemeVariant == ThemeVariant.Dark
+        _ => SystemPrefersDark
     };
 
     /// <summary>Raised after anything the tray menu or the pill shows has changed.</summary>

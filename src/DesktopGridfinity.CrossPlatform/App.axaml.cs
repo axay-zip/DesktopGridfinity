@@ -33,6 +33,9 @@ public partial class App : Application
             desktop.ShutdownMode = ShutdownMode.OnExplicitShutdown;
             var coordinator = new AppCoordinator(new ConfigManager(), PlatformServicesFactory.Create(), CurrentScreens);
             Coordinator = coordinator;
+            coordinator.SystemPrefersDark = ActualThemeVariant == ThemeVariant.Dark;
+            if (coordinator.SystemPrefersDark)
+                foreach (var g in coordinator.Gridfinities) g.RefreshAppearance(); // palettes were built assuming light
             ApplyThemeVariant();
 
             // Created first so every later window can be placed before it is shown: window managers (openbox,
@@ -43,7 +46,11 @@ public partial class App : Application
                 OpenWindow(g);
             coordinator.Gridfinities.CollectionChanged += OnGridfinitiesChanged;
             coordinator.StateChanged += (_, _) => SyncVisibility();
-            ActualThemeVariantChanged += (_, _) => { foreach (var g in coordinator.Gridfinities) g.RefreshAppearance(); };
+            ActualThemeVariantChanged += (_, _) =>
+            {
+                coordinator.SystemPrefersDark = ActualThemeVariant == ThemeVariant.Dark;
+                foreach (var g in coordinator.Gridfinities) g.RefreshAppearance();
+            };
 
             SyncVisibility();
             HookScreenChanges();
