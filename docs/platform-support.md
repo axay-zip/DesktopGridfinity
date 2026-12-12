@@ -38,6 +38,21 @@ Shared on every platform (same Core code and tests): tabs, linked folder portals
 and Restore to Desktop, theme presets and colour palette, magnetic snapping, multi-monitor profiles,
 custom icons and the `config.json` format (schema 2).
 
+## What has been verified so far
+
+A generic X11 session (Xvfb with the openbox window manager), exercising the real Linux code paths:
+
+- Pinning: `_NET_WM_STATE_BELOW`, `SKIP_TASKBAR` and `SKIP_PAGER` are set on every panel, and set again after
+  Quick-Hide shows the panels (openbox reports no STICKY with a single workspace).
+- Global hotkey: Ctrl+Alt+H hides and shows the panels while another window has focus.
+- Icons: folder, image and document icons from the Adwaita theme (PNG and SVG); fallback glyphs when a theme has none.
+- Rename, tabs, linking a folder through the GTK folder picker, roll-up, Quick-Hide pill, moving with snapping,
+  Settings theme changes, and everything surviving a restart.
+- The tarball installs per user and the installed app starts.
+
+Not yet verified: a real GNOME or KDE desktop (X11 and Wayland), tray behaviour, KWin blur, drag-and-drop
+from a file manager, and anything on macOS.
+
 ## Where data lives
 
 | OS | Config and moved items |

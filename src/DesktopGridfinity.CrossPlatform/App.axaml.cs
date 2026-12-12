@@ -102,7 +102,12 @@ public partial class App : Application
         foreach (var w in _windows.Values)
         {
             if (hidden) w.Hide();
-            else if (!w.IsVisible) w.Show();
+            else if (!w.IsVisible)
+            {
+                w.Show();
+                // A hidden (unmapped) window loses its EWMH state on X11, so pin it again.
+                Coordinator.Platform.ConfigureDesktopWindow(w);
+            }
         }
 
         if (_pill is not null)

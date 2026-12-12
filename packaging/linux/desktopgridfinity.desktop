@@ -1,0 +1,10 @@
+[Desktop Entry]
+Type=Application
+Name=DesktopGridfinity
+GenericName=Desktop Organiser
+Comment=Tabbed panels for files, folders and launchers on your desktop
+Exec=desktopgridfinity
+Icon=desktopgridfinity
+Terminal=false
+Categories=Utility;FileTools;
+StartupNotify=false
