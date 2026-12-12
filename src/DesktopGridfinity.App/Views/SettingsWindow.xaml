@@ -129,6 +129,17 @@
                                     <Grid.ColumnDefinitions>
                                         <ColumnDefinition Width="180" />
                                         <ColumnDefinition Width="*" />
+                                        <ColumnDefinition Width="Auto" />
+                                    </Grid.ColumnDefinitions>
+                                    <TextBlock Text="Theme Preset" VerticalAlignment="Center" />
+                                    <ComboBox x:Name="ThemePresetCombo" Grid.Column="1" DisplayMemberPath="DisplayName" />
+                                    <ui:Button x:Name="ApplyPresetButton" Grid.Column="2" Margin="8,0,0,0" Content="Apply"
+                                               Appearance="Primary" Click="OnApplyPresetClick" />
+                                </Grid>
+                                <Grid Margin="0,0,0,10">
+                                    <Grid.ColumnDefinitions>
+                                        <ColumnDefinition Width="180" />
+                                        <ColumnDefinition Width="*" />
                                     </Grid.ColumnDefinitions>
                                     <TextBlock Text="Backdrop Material" VerticalAlignment="Center" />
                                     <ComboBox x:Name="BackdropCombo" Grid.Column="1" SelectionChanged="OnGlobalAppearanceChanged" />
