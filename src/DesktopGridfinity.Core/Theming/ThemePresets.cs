@@ -26,6 +26,23 @@ public static class ThemePresets
     ];
 
     /// <summary>
+    /// A preset tinted from the wallpaper's dominant colour, darkened (dark theme) or lightened (light theme) so text stays readable.
+    /// </summary>
+    public static ThemePreset FromWallpaper(Rgba dominant, bool isDark)
+    {
+        var target = isDark ? new Rgba(0, 0, 0) : new Rgba(255, 255, 255);
+        return new ThemePreset(
+            "wallpaper",
+            "Match Wallpaper",
+            BackdropMaterial.Acrylic,
+            0.78,
+            BackgroundStyleMode.SubtleGradient,
+            ColorHex.ToHex(Rgba.Mix(dominant, target, 0.75)),
+            ColorHex.ToHex(Rgba.Mix(dominant, target, 0.88)),
+            null);
+    }
+
+    /// <summary>
     /// Copies the preset into the global appearance settings. Per-Gridfinity overrides are left untouched.
     /// </summary>
     public static void ApplyTo(AppConfig config, ThemePreset preset)

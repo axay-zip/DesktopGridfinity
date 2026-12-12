@@ -136,6 +136,9 @@
                                     <ui:Button x:Name="ApplyPresetButton" Grid.Column="2" Margin="8,0,0,0" Content="Apply"
                                                Appearance="Primary" Click="OnApplyPresetClick" />
                                 </Grid>
+                                <ui:InfoBar x:Name="PresetInfoBar" Margin="0,0,0,10" IsOpen="False" IsClosable="True"
+                                            Severity="Warning" Title="No wallpaper image found"
+                                            Message="Your desktop background is a solid colour or the image file is missing." />
                                 <Grid Margin="0,0,0,10">
                                     <Grid.ColumnDefinitions>
                                         <ColumnDefinition Width="180" />
