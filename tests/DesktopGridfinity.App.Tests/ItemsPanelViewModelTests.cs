@@ -166,4 +166,23 @@ public sealed class ItemsPanelViewModelTests
         queued[0]();
         Assert.Same(icon, vm.Tiles[0].Icon);
     }
+
+    [Fact]
+    public void Load_CancelsIconWorkOfSupersededLoad()
+    {
+        var vm = new ItemsPanelViewModel();
+        var tokens = new List<CancellationToken>();
+
+        vm.Load([Item("old1"), Item("old2")], IconSizeMode.Medium, 300, true, (_, _, ct) =>
+        {
+            tokens.Add(ct);
+            return new TaskCompletionSource<ImageSource?>().Task; // never completes
+        });
+        Assert.Equal(2, tokens.Count);
+        Assert.All(tokens, t => Assert.False(t.IsCancellationRequested));
+
+        vm.Load([Item("new")], IconSizeMode.Medium, 300, true, (_, _, _) => Task.FromResult<ImageSource?>(null));
+
+        Assert.All(tokens, t => Assert.True(t.IsCancellationRequested));
+    }
 }
