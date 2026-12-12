@@ -58,7 +58,7 @@ public partial class QuickHideButtonWindow : Window
         var isDark = _coordinator.IsDarkTheme;
         var accent = _coordinator.EffectiveAccentColor;
 
-        DwmBackdropService.ApplyBackdrop(this, cfg.GlobalBackdrop, isDark, metroSmallCorners: true);
+        DwmBackdropService.ApplyBackdrop(this, cfg.GlobalBackdrop, isDark, metroSmallCorners: false);
 
         var isDwmBackdrop = cfg.GlobalBackdrop is BackdropMaterial.Mica or BackdropMaterial.Acrylic or BackdropMaterial.Tabbed;
         var bgAlpha = isDwmBackdrop ? (byte)130 : (byte)228;

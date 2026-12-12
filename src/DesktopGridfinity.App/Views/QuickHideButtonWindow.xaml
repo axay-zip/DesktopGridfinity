@@ -11,12 +11,12 @@
     <WindowChrome.WindowChrome>
         <WindowChrome GlassFrameThickness="-1"
                       CaptionHeight="0"
-                      CornerRadius="3"
+                      CornerRadius="8"
                       ResizeBorderThickness="0"
                       UseAeroCaptionButtons="False" />
     </WindowChrome.WindowChrome>
     <Border x:Name="PillBorder"
-            CornerRadius="3"
+            CornerRadius="8"
             BorderThickness="1"
             Padding="10,6"
             Cursor="Hand"

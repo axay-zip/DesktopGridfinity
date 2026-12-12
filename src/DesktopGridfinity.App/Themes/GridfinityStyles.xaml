@@ -1,0 +1,33 @@
+<ResourceDictionary xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+                    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+                    xmlns:sys="clr-namespace:System;assembly=System.Runtime">
+
+    <!-- Shape tokens (Windows 11 geometry) -->
+    <CornerRadius x:Key="Gf.FrameRadius">8</CornerRadius>
+    <CornerRadius x:Key="Gf.TileRadius">4</CornerRadius>
+    <CornerRadius x:Key="Gf.PillRadius">4</CornerRadius>
+
+    <!-- Typography tokens (Segoe UI Variable on Windows 11, Segoe UI fallback on Windows 10) -->
+    <FontFamily x:Key="Gf.TitleFont">Segoe UI Variable Display, Segoe UI</FontFamily>
+    <FontFamily x:Key="Gf.BodyFont">Segoe UI Variable Text, Segoe UI</FontFamily>
+    <sys:Double x:Key="Gf.TitleFontSize">13</sys:Double>
+    <sys:Double x:Key="Gf.LabelFontSize">12</sys:Double>
+
+    <!-- Motion tokens -->
+    <Duration x:Key="Gf.HoverDuration">0:0:0.12</Duration>
+
+    <!-- Fallback brushes; each Gridfinity window overrides these in its own Resources from the Core palette. -->
+    <SolidColorBrush x:Key="Gf.Background" Color="#C21C212B" />
+    <SolidColorBrush x:Key="Gf.Foreground" Color="#F6F8FC" />
+    <SolidColorBrush x:Key="Gf.ForegroundMuted" Color="#B9F6F8FC" />
+    <SolidColorBrush x:Key="Gf.Accent" Color="#0078D4" />
+    <SolidColorBrush x:Key="Gf.HeaderTint" Color="#18FFFFFF" />
+    <SolidColorBrush x:Key="Gf.Divider" Color="#2EFFFFFF" />
+    <SolidColorBrush x:Key="Gf.BorderIdle" Color="#34FFFFFF" />
+    <SolidColorBrush x:Key="Gf.BorderHover" Color="#C30078D4" />
+    <SolidColorBrush x:Key="Gf.TileHover" Color="#30FFFFFF" />
+    <SolidColorBrush x:Key="Gf.TileHoverBorder" Color="#780078D4" />
+    <SolidColorBrush x:Key="Gf.TileSelected" Color="#380078D4" />
+    <SolidColorBrush x:Key="Gf.LabelPill" Color="#00000000" />
+    <SolidColorBrush x:Key="Gf.DropOverlay" Color="#280078D4" />
+</ResourceDictionary>

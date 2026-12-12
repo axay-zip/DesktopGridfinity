@@ -3,6 +3,7 @@ using System.Windows.Controls;
 using DesktopGridfinity.App.Views;
 using DesktopGridfinity.Core.Models;
 using DesktopGridfinity.Core.Services;
+using DesktopGridfinity.Core.Theming;
 using DesktopGridfinity.Interop;
 using Microsoft.Win32;
 using Wpf.Ui.Appearance;
@@ -436,6 +437,9 @@ public sealed class GridfinityCoordinator : IDisposable
     {
         if (string.IsNullOrWhiteSpace(hex))
             return fallback;
+        if (ColorHex.TryParse(hex, out var parsed))
+            return Color.FromArgb(parsed.A, parsed.R, parsed.G, parsed.B);
+        // Legacy fallback: Settings accepts free text, so keep WPF's named-colour parsing (e.g. "Red").
         try
         {
             return (Color)ColorConverter.ConvertFromString(hex);
