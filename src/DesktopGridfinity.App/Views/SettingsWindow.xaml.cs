@@ -180,7 +180,7 @@ public partial class SettingsWindow : FluentWindow
             preset = ThemePresets.FromWallpaper(dominant.Value, _coordinator.IsDarkTheme);
         }
 
-        ThemePresets.ApplyTo(_coordinator.Config, preset);
+        ThemePresets.ApplyTo(_coordinator.Config, preset, _coordinator.IsDarkTheme);
         _coordinator.SaveAndApplyTheme(); // refreshes every Gridfinity window
         RefreshAll();
     }
