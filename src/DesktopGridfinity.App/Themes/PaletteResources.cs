@@ -3,6 +3,7 @@ using System.Windows.Media;
 using DesktopGridfinity.Core.Theming;
 using Brush = System.Windows.Media.Brush;
 using Color = System.Windows.Media.Color;
+using SystemColors = System.Windows.SystemColors;
 
 namespace DesktopGridfinity.App.Themes;
 
