@@ -64,6 +64,18 @@ public sealed class AppCoordinator
 
     public void Save() => _configManager.Save(Config);
 
+    /// <summary>True when the shortcut is switched on but the OS refused it (another app may already own it).</summary>
+    public bool HotkeyRegistrationFailed { get; private set; }
+
+    /// <summary>Registers the quick-hide shortcut from config, or unregisters it when it is switched off.</summary>
+    public void ApplyHotkey()
+    {
+        var hotkey = Platform.Hotkey;
+        if (hotkey is null) return;
+        hotkey.Unregister();
+        HotkeyRegistrationFailed = Config.QuickHideHotkey.Enabled && !hotkey.Register(Config.QuickHideHotkey);
+    }
+
     public void ToggleQuickHide()
     {
         Config.AreGridfinitiesHidden = !Config.AreGridfinitiesHidden;

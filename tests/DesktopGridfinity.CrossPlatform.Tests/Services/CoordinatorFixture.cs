@@ -13,11 +13,11 @@ public sealed class CoordinatorFixture : IDisposable
     public NullPlatformServices Platform { get; }
     public AppCoordinator Coordinator { get; }
 
-    public CoordinatorFixture(PlatformCapabilities? caps = null)
+    public CoordinatorFixture(PlatformCapabilities? caps = null, IGlobalHotkey? hotkey = null)
     {
         Desktop = Dir.Combine("Desktop");
         Directory.CreateDirectory(Desktop);
-        Platform = new NullPlatformServices(caps ?? PlatformCapabilities.None, [Desktop]);
+        Platform = new NullPlatformServices(caps ?? PlatformCapabilities.None, [Desktop], hotkey);
         Coordinator = new AppCoordinator(new ConfigManager(Dir.Combine("data")), Platform,
             () => [new ScreenInfo("Screen", new PixelRect(0, 0, 1920, 1080), new PixelRect(0, 0, 1920, 1040), 1.0, true)]);
     }

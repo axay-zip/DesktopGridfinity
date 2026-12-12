@@ -50,11 +50,34 @@ public sealed class LinuxPlatformServices : IPlatformServices
 
     public void Reveal(string path) => ShellLauncher.Reveal(HostOs.Linux, path);
 
+    /// <summary>
+    /// A .desktop launcher is run only when the user marked it executable or it is installed in an XDG
+    /// applications directory, as GNOME Files and KDE require. Anything else (say a downloaded
+    /// "invoice.pdf.desktop") is opened as a document instead of running its Exec= line.
+    /// </summary>
+    internal static bool IsTrustedDesktopEntry(string path, UnixFileMode mode, IReadOnlyList<string> applicationDirs)
+    {
+        if ((mode & UnixFileMode.UserExecute) != 0)
+            return true;
+        var full = Path.GetFullPath(path);
+        return applicationDirs.Any(dir =>
+            full.StartsWith(Path.GetFullPath(dir).TrimEnd('/') + "/", StringComparison.Ordinal));
+    }
+
+    private static IReadOnlyList<string> ApplicationDirs() =>
+        new[] { XdgDirs.DataHome }.Concat(XdgDirs.DataDirs())
+            .Select(d => Path.Combine(d, "applications")).ToList();
+
     /// <summary>A regular file the user may execute that is not a document type xdg-open knows better.</summary>
     private static bool IsExecutable(GridfinityItem item)
     {
-        if (item.IsFolder || !File.Exists(item.TargetPath) || item.TargetPath.EndsWith(".desktop", StringComparison.Ordinal))
+        if (item.IsFolder || !File.Exists(item.TargetPath))
             return false;
+        if (item.TargetPath.EndsWith(".desktop", StringComparison.Ordinal))
+        {
+            try { return IsTrustedDesktopEntry(item.TargetPath, File.GetUnixFileMode(item.TargetPath), ApplicationDirs()); }
+            catch (IOException) { return false; }
+        }
         try
         {
             if ((File.GetUnixFileMode(item.TargetPath) & UnixFileMode.UserExecute) == 0) return false;

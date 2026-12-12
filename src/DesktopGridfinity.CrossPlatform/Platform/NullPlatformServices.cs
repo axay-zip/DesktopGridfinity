@@ -7,8 +7,10 @@ namespace DesktopGridfinity.CrossPlatform.Platform;
 /// <summary>No OS integration: used by headless tests and when no platform implementation applies.</summary>
 public sealed class NullPlatformServices : IPlatformServices
 {
-    public NullPlatformServices(PlatformCapabilities? capabilities = null, IReadOnlyList<string>? desktopDirectories = null)
+    public NullPlatformServices(PlatformCapabilities? capabilities = null, IReadOnlyList<string>? desktopDirectories = null,
+        IGlobalHotkey? hotkey = null)
     {
+        Hotkey = hotkey;
         Capabilities = capabilities ?? PlatformCapabilities.None;
         DesktopDirectories = desktopDirectories ?? [];
     }
@@ -16,7 +18,7 @@ public sealed class NullPlatformServices : IPlatformServices
     public PlatformCapabilities Capabilities { get; }
     public IReadOnlyList<string> DesktopDirectories { get; }
     public IAutostart Autostart { get; } = new NullAutostart();
-    public IGlobalHotkey? Hotkey => null;
+    public IGlobalHotkey? Hotkey { get; }
 
     /// <summary>Items passed to <see cref="Launch"/> and paths passed to <see cref="Reveal"/> (for tests).</summary>
     public List<GridfinityItem> Launched { get; } = [];

@@ -26,8 +26,10 @@ public static class ProcessCommands
             return psi;
         }
 
+        // For a .desktop file, isExecutable means "trusted launcher" (see LinuxPlatformServices.IsTrustedDesktopEntry);
+        // an untrusted one falls through to xdg-open, which opens it as a document.
         if (targetPath.EndsWith(".desktop", StringComparison.Ordinal))
-            return Start("gio", "launch", targetPath);
+            return isExecutable ? Start("gio", "launch", targetPath) : Start("xdg-open", targetPath);
 
         if (isExecutable)
         {
@@ -47,13 +49,16 @@ public static class ProcessCommands
         if (os == HostOs.MacOS)
             return Start("open", "-R", path);
 
+        // --print-reply makes dbus-send wait and exit non-zero when no file manager offers the service, so the
+        // caller's fallback runs. Commas are escaped because dbus-send's array syntax splits on them.
         return Start("dbus-send",
             "--session",
+            "--print-reply",
             "--dest=org.freedesktop.FileManager1",
             "--type=method_call",
             "/org/freedesktop/FileManager1",
             "org.freedesktop.FileManager1.ShowItems",
-            "array:string:" + new Uri(path).AbsoluteUri,
+            "array:string:" + new Uri(path).AbsoluteUri.Replace(",", "%2C", StringComparison.Ordinal),
             "string:");
     }
 

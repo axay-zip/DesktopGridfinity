@@ -350,21 +350,21 @@ public partial class GridfinityWindow : Window
     private static IReadOnlyList<string> LocalPaths(DragEventArgs e) =>
         e.Data.GetFiles()?.Select(f => f.TryGetLocalPath()).OfType<string>().ToList() ?? [];
 
+    private bool CanAccept(DragEventArgs e) => e.Data.Contains(DataFormats.Files) && !ViewModel.IsRolledUp;
+
     private void OnDragEnter(object? sender, DragEventArgs e)
     {
-        var ok = e.Data.Contains(DataFormats.Files) && !ViewModel.IsRolledUp;
-        e.DragEffects = ok ? DragDropEffects.Copy | DragDropEffects.Move : DragDropEffects.None;
-        ShowDropOverlay(ok);
+        e.DragEffects = DropEffectRules.ForSource(e.DragEffects, CanAccept(e));
+        ShowDropOverlay(e.DragEffects != DragDropEffects.None);
     }
 
     private void OnDragOver(object? sender, DragEventArgs e) =>
-        e.DragEffects = e.Data.Contains(DataFormats.Files) && !ViewModel.IsRolledUp
-            ? DragDropEffects.Copy | DragDropEffects.Move
-            : DragDropEffects.None;
+        e.DragEffects = DropEffectRules.ForSource(e.DragEffects, CanAccept(e));
 #pragma warning restore CS0618
 
     private async void OnDrop(object? sender, DragEventArgs e)
     {
+        e.DragEffects = DropEffectRules.ForSource(e.DragEffects, canAccept: true);
         ShowDropOverlay(false);
         var paths = LocalPaths(e);
         if (paths.Count == 0) return;

@@ -24,11 +24,13 @@ jobs:
         with:
           dotnet-version: '8.0.x'
 
+      # Windows-only projects: the Avalonia app is built and tested in its own jobs, so a problem there can never
+      # block the Windows installer.
       - name: Restore dependencies
-        run: dotnet restore DesktopGridfinity.sln
+        run: dotnet restore DesktopGridfinity.Windows.slnf
 
       - name: Build Release
-        run: dotnet build DesktopGridfinity.sln --configuration Release --no-restore
+        run: dotnet build DesktopGridfinity.Windows.slnf --configuration Release --no-restore
 
       - name: Run Unit Tests
         run: dotnet test tests/DesktopGridfinity.Core.Tests/DesktopGridfinity.Core.Tests.csproj --configuration Release --no-build --verbosity normal
@@ -63,13 +65,6 @@ jobs:
           name: DesktopGridfinity-win-x64-Portable-SelfContained
           path: artifacts/portable/
 
-      - name: Publish GitHub Release on Version Tag
-        if: startsWith(github.ref, 'refs/tags/v')
-        uses: softprops/action-gh-release@v2
-        with:
-          files: |
-            artifacts/installer/DesktopGridfinity-Setup.exe
-            artifacts/portable/DesktopGridfinity.exe
 
   core-tests:
     name: Core tests (${{ matrix.os }})
@@ -135,11 +130,6 @@ jobs:
           name: DesktopGridfinity-macos
           path: artifacts/DesktopGridfinity-macos-*.zip
 
-      - name: Attach to GitHub Release on version tag
-        if: startsWith(github.ref, 'refs/tags/v')
-        uses: softprops/action-gh-release@v2
-        with:
-          files: artifacts/DesktopGridfinity-macos-*.zip
 
   package-linux:
     name: Package Linux (tarball)
@@ -174,8 +164,26 @@ jobs:
           name: DesktopGridfinity-linux-x64
           path: artifacts/DesktopGridfinity-linux-x64.tar.gz
 
-      - name: Attach to GitHub Release on version tag
-        if: startsWith(github.ref, 'refs/tags/v')
+  release:
+    name: Publish GitHub Release (version tags only)
+    # One job attaches every file, so parallel jobs never race to create the same release. It runs whenever the
+    # Windows build succeeded, even if a macOS or Linux package failed: the Windows release never waits on them.
+    needs: [build-and-package, package-macos, package-linux]
+    if: always() && startsWith(github.ref, 'refs/tags/v') && needs.build-and-package.result == 'success'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - name: Download build artifacts
+        uses: actions/download-artifact@v4
+        with:
+          path: dist
+
+      - name: Publish GitHub Release
         uses: softprops/action-gh-release@v2
         with:
-          files: artifacts/DesktopGridfinity-linux-x64.tar.gz
+          files: |
+            dist/DesktopGridfinity-win-x64-Setup/DesktopGridfinity-Setup.exe
+            dist/DesktopGridfinity-win-x64-Portable-SelfContained/DesktopGridfinity.exe
+            dist/DesktopGridfinity-macos/DesktopGridfinity-macos-*.zip
+            dist/DesktopGridfinity-linux-x64/DesktopGridfinity-linux-x64.tar.gz

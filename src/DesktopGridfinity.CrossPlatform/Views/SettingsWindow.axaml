@@ -78,6 +78,9 @@
           <TextBlock Text="Global shortcut" VerticalAlignment="Center" />
           <TextBlock Grid.Column="1" Text="{Binding HotkeyText}" FontWeight="SemiBold" VerticalAlignment="Center" />
         </Grid>
+        <CheckBox Content="Toggle quick-hide with this shortcut" IsChecked="{Binding HotkeyEnabled}" />
+        <TextBlock Classes="note" IsVisible="{Binding HotkeyFailed}" TextWrapping="Wrap"
+                   Text="The shortcut could not be registered. Another app may already be using it." />
       </StackPanel>
     </StackPanel>
   </ScrollViewer>

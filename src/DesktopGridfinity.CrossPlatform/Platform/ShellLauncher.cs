@@ -25,10 +25,18 @@ internal static class ShellLauncher
         }
     }
 
-    /// <summary>Shows the item selected in the file manager; when that is not possible, opens its folder.</summary>
+    /// <summary>
+    /// Shows the item selected in the file manager; when that is not possible, opens its folder. Runs on the thread
+    /// pool because it waits up to three seconds for the file manager to answer.
+    /// </summary>
     public static void Reveal(HostOs os, string path)
     {
         if (string.IsNullOrWhiteSpace(path)) return;
+        _ = Task.Run(() => RevealCore(os, path));
+    }
+
+    private static void RevealCore(HostOs os, string path)
+    {
         try
         {
             using var p = Process.Start(ProcessCommands.BuildReveal(os, path));

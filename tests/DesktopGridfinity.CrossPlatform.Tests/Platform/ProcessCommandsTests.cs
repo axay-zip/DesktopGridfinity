@@ -1,5 +1,6 @@
 using DesktopGridfinity.Core.Platform;
 using DesktopGridfinity.CrossPlatform.Platform;
+using DesktopGridfinity.CrossPlatform.Platform.Linux;
 
 namespace DesktopGridfinity.CrossPlatform.Tests.Platform;
 
@@ -30,12 +31,51 @@ public sealed class ProcessCommandsTests
     }
 
     [Fact]
-    public void BuildOpen_Linux_DesktopFile_UsesGioLaunch()
+    public void BuildOpen_Linux_TrustedDesktopFile_UsesGioLaunch()
     {
-        var psi = ProcessCommands.BuildOpen(HostOs.Linux, "/home/u/Desktop/firefox.desktop", null, isExecutable: false);
+        var psi = ProcessCommands.BuildOpen(HostOs.Linux, "/home/u/Desktop/firefox.desktop", null, isExecutable: true);
 
         Assert.Equal("gio", psi.FileName);
         Assert.Equal(new[] { "launch", "/home/u/Desktop/firefox.desktop" }, psi.ArgumentList);
+    }
+
+    [Fact]
+    public void BuildOpen_Linux_UntrustedDesktopFile_IsOpenedNotRun()
+    {
+        var psi = ProcessCommands.BuildOpen(HostOs.Linux, "/home/u/Downloads/invoice.pdf.desktop", null, isExecutable: false);
+
+        Assert.Equal("xdg-open", psi.FileName);
+        Assert.Equal(new[] { "/home/u/Downloads/invoice.pdf.desktop" }, psi.ArgumentList);
+    }
+
+    [Theory]
+    [InlineData("/home/u/Downloads/invoice.pdf.desktop", false, false)]
+    [InlineData("/home/u/Downloads/invoice.pdf.desktop", true, true)]
+    [InlineData("/usr/share/applications/firefox.desktop", false, true)]
+    [InlineData("/home/u/.local/share/applications/tool.desktop", false, true)]
+    [InlineData("/usr/share/applications-evil/x.desktop", false, false)]
+    public void IsTrustedDesktopEntry_RequiresExecBitOrApplicationsDir(string path, bool userExec, bool expected)
+    {
+        var mode = UnixFileMode.UserRead | UnixFileMode.UserWrite | (userExec ? UnixFileMode.UserExecute : 0);
+        var appDirs = new[] { "/usr/share/applications", "/home/u/.local/share/applications" };
+
+        Assert.Equal(expected, LinuxPlatformServices.IsTrustedDesktopEntry(path, mode, appDirs));
+    }
+
+    [Fact]
+    public void BuildReveal_Linux_EscapesCommasSoDbusSendKeepsOneItem()
+    {
+        var psi = ProcessCommands.BuildReveal(HostOs.Linux, "/home/u/Smith, J.pdf");
+
+        Assert.Contains("array:string:file:///home/u/Smith%2C%20J.pdf", psi.ArgumentList);
+    }
+
+    [Fact]
+    public void BuildReveal_Linux_AsksForAReplySoAMissingFileManagerFails()
+    {
+        var psi = ProcessCommands.BuildReveal(HostOs.Linux, "/home/u/a.txt");
+
+        Assert.Contains("--print-reply", psi.ArgumentList);
     }
 
     [Fact]
@@ -55,7 +95,7 @@ public sealed class ProcessCommandsTests
         Assert.Equal("dbus-send", psi.FileName);
         Assert.Equal(new[]
         {
-            "--session", "--dest=org.freedesktop.FileManager1", "--type=method_call",
+            "--session", "--print-reply", "--dest=org.freedesktop.FileManager1", "--type=method_call",
             "/org/freedesktop/FileManager1", "org.freedesktop.FileManager1.ShowItems",
             "array:string:file:///home/u/My%20Files/a.txt", "string:"
         }, psi.ArgumentList);

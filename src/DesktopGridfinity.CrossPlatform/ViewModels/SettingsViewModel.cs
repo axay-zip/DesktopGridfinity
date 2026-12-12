@@ -1,5 +1,7 @@
 using CommunityToolkit.Mvvm.ComponentModel;
 using DesktopGridfinity.Core.Models;
+using DesktopGridfinity.Core.Platform;
+using DesktopGridfinity.CrossPlatform.Platform;
 using DesktopGridfinity.Core.Theming;
 using DesktopGridfinity.CrossPlatform.Services;
 
@@ -13,8 +15,13 @@ public sealed class SettingsViewModel : ObservableObject
 {
     private readonly AppCoordinator _coordinator;
 
-    public SettingsViewModel(AppCoordinator coordinator) =>
+    private readonly HostOs _os;
+
+    public SettingsViewModel(AppCoordinator coordinator, HostOs? os = null)
+    {
         _coordinator = coordinator ?? throw new ArgumentNullException(nameof(coordinator));
+        _os = os ?? HostOsInfo.Current;
+    }
 
     private AppConfig Config => _coordinator.Config;
 
@@ -32,7 +39,21 @@ public sealed class SettingsViewModel : ObservableObject
 
     public IReadOnlyList<ThemePreset> Presets => ThemePresets.All;
 
-    public string HotkeyText => Config.QuickHideHotkey.DisplayText;
+    public string HotkeyText => HotkeyKeyMap.FormatDisplay(Config.QuickHideHotkey, _os);
+
+    public bool HotkeyEnabled
+    {
+        get => Config.QuickHideHotkey.Enabled;
+        set
+        {
+            Set(Config.QuickHideHotkey.Enabled, value, v => Config.QuickHideHotkey.Enabled = v);
+            _coordinator.ApplyHotkey();
+            OnPropertyChanged(nameof(HotkeyFailed));
+        }
+    }
+
+    /// <summary>The shortcut is on but could not be registered, usually because another app already uses it.</summary>
+    public bool HotkeyFailed => _coordinator.HotkeyRegistrationFailed;
 
     public AppThemeMode ThemeMode
     {

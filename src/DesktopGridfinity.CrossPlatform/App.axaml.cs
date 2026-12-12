@@ -5,6 +5,7 @@ using Avalonia.Controls.ApplicationLifetimes;
 using Avalonia.Markup.Xaml;
 using Avalonia.Styling;
 using DesktopGridfinity.Core.Models;
+using DesktopGridfinity.Core.Platform;
 using DesktopGridfinity.Core.Services;
 using DesktopGridfinity.CrossPlatform.Platform;
 using DesktopGridfinity.CrossPlatform.Services;
@@ -141,9 +142,12 @@ public partial class App : Application
     private void RegisterHotkey()
     {
         var hotkey = Coordinator?.Platform.Hotkey;
-        if (hotkey is null || Coordinator!.Config.QuickHideHotkey is not { Enabled: true } cfg) return;
-        hotkey.Pressed += (_, _) => Avalonia.Threading.Dispatcher.UIThread.Post(() => Coordinator.ToggleQuickHide());
-        hotkey.Register(cfg);
+        if (hotkey is null) return;
+        hotkey.Pressed += (_, _) => Avalonia.Threading.Dispatcher.UIThread.Post(() => Coordinator?.ToggleQuickHide());
+        Coordinator!.ApplyHotkey();
+        if (Coordinator.HotkeyRegistrationFailed)
+            CrashLog.Write("Hotkey", new InvalidOperationException(
+                $"Could not register {HotkeyKeyMap.FormatDisplay(Coordinator.Config.QuickHideHotkey, HostOsInfo.Current)}"));
     }
 
     private void OnTrayClicked(object? sender, EventArgs e) => Coordinator?.ToggleQuickHide();
