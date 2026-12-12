@@ -13,6 +13,8 @@ using DesktopGridfinity.Core.Models;
 using DesktopGridfinity.Core.Services;
 using DesktopGridfinity.Core.Theming;
 using DesktopGridfinity.Interop;
+using SymbolIcon = Wpf.Ui.Controls.SymbolIcon;
+using SymbolRegular = Wpf.Ui.Controls.SymbolRegular;
 using Brush = System.Windows.Media.Brush;
 using Brushes = System.Windows.Media.Brushes;
 using Button = System.Windows.Controls.Button;
@@ -391,21 +393,20 @@ public partial class GridfinityWindow : Window
         }
         else
         {
-            var letter = string.IsNullOrWhiteSpace(item.Name) ? "?" : item.Name[..1].ToUpperInvariant();
+            var symbol = new SymbolIcon
+            {
+                Symbol = item.IsFolder ? SymbolRegular.Folder24 : SymbolRegular.Document24,
+                FontSize = Math.Max(12, iconSizePx * 0.6),
+                Foreground = Brushes.White,
+                HorizontalAlignment = System.Windows.HorizontalAlignment.Center,
+                VerticalAlignment = VerticalAlignment.Center
+            };
             iconVisual = new Border
             {
                 Width = iconSizePx,
                 Height = iconSizePx,
                 CornerRadius = new CornerRadius(4),
-                Child = new TextBlock
-                {
-                    Text = item.IsFolder ? "📁" : letter,
-                    Foreground = Brushes.White,
-                    FontWeight = FontWeights.Bold,
-                    FontSize = Math.Max(11, iconSizePx * 0.45),
-                    HorizontalAlignment = System.Windows.HorizontalAlignment.Center,
-                    VerticalAlignment = VerticalAlignment.Center
-                }
+                Child = symbol
             };
             iconVisual.SetResourceReference(Border.BackgroundProperty, PaletteResources.Accent);
         }
@@ -644,7 +645,7 @@ public partial class GridfinityWindow : Window
 
     private void ApplyRollUpState(bool animate)
     {
-        RollUpButton.Content = Gridfinity.IsRolledUp ? "▸" : "▾";
+        RollUpIcon.Symbol = Gridfinity.IsRolledUp ? SymbolRegular.ChevronRight24 : SymbolRegular.ChevronDown24;
         var targetHeight = Gridfinity.IsRolledUp ? RolledUpHeight : Math.Max(140.0, _expandedHeight);
 
         BodyScroll.Visibility = Gridfinity.IsRolledUp ? Visibility.Collapsed : Visibility.Visible;
