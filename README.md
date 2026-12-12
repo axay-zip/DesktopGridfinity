@@ -7,7 +7,9 @@ A Windows desktop organization app inspired by Stardock Fences. Built with **.NE
 ## Features
 
 - **Hybrid Metro + Windows 11 Fluent UI**
-  - Clean `CornerRadius="3"` Metro tiles, bold uppercase headers, high-contrast icon cards, and edge-glow hover states.
+  - Rounded Fluent frames (8 px windows, 4 px tiles and label pills), Segoe UI Variable typography, Fluent System Icons, and animated hover, selection and tab-underline states.
+  - **Theme presets** in Settings: *Frosted*, *Midnight*, *Paper*, *Clear Glass*, and **Match Wallpaper** (tints the surface from your wallpaper's dominant colour).
+  - A single palette drives every colour; label pills and text meet WCAG contrast over the chosen backdrop, and Windows High Contrast is respected.
   - Native Windows 11 `dwmapi.dll` backdrops (**Mica**, **Acrylic**, **Mica Alt (Tabbed)**) via `WindowChrome`, plus **Clear Glass** with high-contrast text shadows and frosted label pills for legibility over any wallpaper.
   - **Light, Dark, and System-Synced** themes with automatic Windows DWM accent color synchronization.
 - **Multi-Gridfinity & Tabbed Portals**
@@ -15,9 +17,11 @@ A Windows desktop organization app inspired by Stardock Fences. Built with **.NE
   - **Linked Folder Portals:** Live-monitored via `FileSystemWatcher` (up to 120 subfolders and 200 files per tab).
   - **Selectable Thick Resize Edge:** Choose per Gridfinity which edge (`Left`, `Right`, `Top`, `Bottom`, or `All`) displays a thickened Metro resize grip rail for effortless single-edge resizing.
   - Responsive item wrapping and smooth vertical scrolling when resizing smaller, with **Small**, **Medium**, **Large**, and **Compact List** icon modes.
+  - Icons load in the background, so large folders open instantly. Right-click any tile → **Change Icon…** to use your own `.png`, `.jpg`, `.ico`, `.exe` or `.dll` icon (**Reset Icon** restores it).
+  - Empty tabs offer a **Link a folder…** button.
   - Smooth header dragging, magnetic screen-edge and neighbor snapping, and **double-click header roll-up/collapse**.
 - **Desktop Drag-and-Drop (Move vs. Copy + Restore)**
-  - Drag files, folders, or desktop shortcuts into any Gridfinity (`FileDrop` and `Shell IDList Array` support).
+  - Drag files, folders, or desktop shortcuts into any Gridfinity (`FileDrop` and `Shell IDList Array` support). A drop overlay shows which tab or linked folder will receive them.
   - When dropping items from the Windows Desktop, choose whether to:
     - **Move to Gridfinity:** Relocates the item into `%APPDATA%\DesktopGridfinity\Items\<GridfinityId>\` (removing it from the desktop) with right-click **Restore to Desktop** and safety confirmations on deletion.
     - **Copy (Keep on Desktop):** Copies `.lnk`/`.url` shortcuts into Gridfinity's store, or links regular desktop files/folders in place while keeping the desktop icon untouched.
@@ -86,6 +90,7 @@ dotnet build DesktopGridfinity.sln -c Release
 
 # Run unit tests
 dotnet test tests/DesktopGridfinity.Core.Tests/DesktopGridfinity.Core.Tests.csproj -c Release
+dotnet test tests/DesktopGridfinity.App.Tests/DesktopGridfinity.App.Tests.csproj -c Release
 
 # Run the desktop app
 dotnet run --project src/DesktopGridfinity.App/DesktopGridfinity.App.csproj

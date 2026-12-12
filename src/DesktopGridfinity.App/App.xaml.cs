@@ -19,7 +19,7 @@ public partial class App : System.Windows.Application
     private GridfinityCoordinator? _coordinator;
 
     public static string AppVersion =>
-        Assembly.GetExecutingAssembly().GetName().Version?.ToString(3) ?? "1.1.0";
+        Assembly.GetExecutingAssembly().GetName().Version?.ToString(3) ?? "1.2.0";
 
     protected override void OnStartup(StartupEventArgs e)
     {
