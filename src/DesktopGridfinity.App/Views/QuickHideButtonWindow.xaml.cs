@@ -8,6 +8,7 @@ using DesktopGridfinity.Core.Services;
 using DesktopGridfinity.Interop;
 using Color = System.Windows.Media.Color;
 using Point = System.Windows.Point;
+using SymbolRegular = Wpf.Ui.Controls.SymbolRegular;
 
 namespace DesktopGridfinity.App.Views;
 
@@ -74,7 +75,8 @@ public partial class QuickHideButtonWindow : Window
         PillBorder.Background = new SolidColorBrush(bgColor);
         PillBorder.BorderBrush = new SolidColorBrush(borderColor);
         AccentStrip.Background = new SolidColorBrush(accent);
-        EyeIcon.Fill = new SolidColorBrush(cfg.AreGridfinitiesHidden ? accent : fgColor);
+        EyeIcon.Foreground = new SolidColorBrush(cfg.AreGridfinitiesHidden ? accent : fgColor);
+        EyeIcon.Symbol = cfg.AreGridfinitiesHidden ? SymbolRegular.EyeOff24 : SymbolRegular.Eye24;
         LabelText.Foreground = new SolidColorBrush(fgColor);
         LabelText.Text = cfg.AreGridfinitiesHidden ? "Show Gridfinity" : "Hide Gridfinity";
 

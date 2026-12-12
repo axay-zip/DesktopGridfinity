@@ -1,6 +1,7 @@
 <Window x:Class="DesktopGridfinity.App.Views.GridfinityWindow"
         xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:ui="http://schemas.lepo.co/wpfui/2022/xaml"
         WindowStyle="None"
         AllowsTransparency="False"
         Background="Transparent"
@@ -104,37 +105,33 @@
                 <StackPanel>
                     <DockPanel LastChildFill="True" Margin="0,0,0,6">
                         <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" VerticalAlignment="Center">
-                            <TextBlock x:Name="LockIndicator"
-                                       Text="LOCKED"
-                                       Foreground="{DynamicResource Gf.Accent}"
-                                       FontSize="10"
-                                       FontWeight="Bold"
-                                       Padding="5,1"
-                                       Margin="0,0,6,0"
-                                       VerticalAlignment="Center"
-                                       Visibility="Collapsed" />
+                            <StackPanel x:Name="LockIndicator"
+                                        Orientation="Horizontal"
+                                        VerticalAlignment="Center"
+                                        Margin="0,0,6,0"
+                                        Visibility="Collapsed">
+                                <ui:SymbolIcon Symbol="LockClosed16"
+                                               FontSize="12"
+                                               Foreground="{DynamicResource Gf.Accent}"
+                                               Margin="0,0,3,0" />
+                                <TextBlock Text="LOCKED"
+                                           Foreground="{DynamicResource Gf.Accent}"
+                                           FontSize="10"
+                                           FontWeight="Bold"
+                                           VerticalAlignment="Center" />
+                            </StackPanel>
                             <Button x:Name="RollUpButton"
-                                    Foreground="{DynamicResource Gf.Foreground}"
-                                    Content="▾"
-                                    Width="24"
-                                    Height="22"
-                                    Padding="0"
-                                    FontSize="11"
-                                    Background="Transparent"
-                                    BorderThickness="0"
+                                    Style="{StaticResource Gf.HeaderIconButton}"
                                     Click="OnRollUpClick"
-                                    ToolTip="Roll up / Collapse (or double-click header)" />
+                                    ToolTip="Roll up / Collapse (or double-click header)">
+                                <ui:SymbolIcon x:Name="RollUpIcon" Symbol="ChevronDown24" FontSize="14" Foreground="{DynamicResource Gf.Foreground}" />
+                            </Button>
                             <Button x:Name="MenuButton"
-                                    Foreground="{DynamicResource Gf.Foreground}"
-                                    Content="⋯"
-                                    Width="24"
-                                    Height="22"
-                                    Padding="0"
-                                    FontSize="12"
-                                    Background="Transparent"
-                                    BorderThickness="0"
+                                    Style="{StaticResource Gf.HeaderIconButton}"
                                     Click="OnMenuButtonClick"
-                                    ToolTip="Gridfinity Options" />
+                                    ToolTip="Gridfinity Options">
+                                <ui:SymbolIcon Symbol="MoreHorizontal24" FontSize="14" Foreground="{DynamicResource Gf.Foreground}" />
+                            </Button>
                         </StackPanel>
 
                         <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
@@ -167,17 +164,12 @@
                                 </ItemsControl.ItemsPanel>
                             </ItemsControl>
                             <Button x:Name="AddTabButton"
-                                    Foreground="{DynamicResource Gf.Foreground}"
-                                    Content="+"
-                                    Width="22"
-                                    Height="22"
-                                    Padding="0"
+                                    Style="{StaticResource Gf.HeaderIconButton}"
                                     Margin="2,0,0,2"
-                                    FontSize="13"
-                                    Background="Transparent"
-                                    BorderThickness="0"
                                     Click="OnAddTabClick"
-                                    ToolTip="Add New Tab" />
+                                    ToolTip="Add New Tab">
+                                <ui:SymbolIcon Symbol="Add24" FontSize="14" Foreground="{DynamicResource Gf.Foreground}" />
+                            </Button>
                         </StackPanel>
                     </ScrollViewer>
                 </StackPanel>
