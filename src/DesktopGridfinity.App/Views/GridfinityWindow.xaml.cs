@@ -9,6 +9,7 @@ using System.Windows.Media.Effects;
 using System.Windows.Threading;
 using DesktopGridfinity.App.Services;
 using DesktopGridfinity.App.Themes;
+using DesktopGridfinity.App.ViewModels;
 using DesktopGridfinity.Core.Models;
 using DesktopGridfinity.Core.Services;
 using DesktopGridfinity.Core.Theming;
@@ -36,6 +37,7 @@ public partial class GridfinityWindow : Window
     private bool _isHovered;
     private BackdropMaterial _activeBackdrop;
     private GridfinityPalette _palette;
+    private readonly ItemsPanelViewModel _itemsPanel;
 
     private string? _lastClickedItemId;
     private long _lastClickTicks;
@@ -52,6 +54,9 @@ public partial class GridfinityWindow : Window
         Gridfinity = gridfinity;
         _palette = BuildPalette();
         InitializeComponent();
+        _itemsPanel = new ItemsPanelViewModel(action => Dispatcher.BeginInvoke(action));
+        TilesControl.ItemsSource = _itemsPanel.Tiles;
+        BodyScroll.AddHandler(MouseLeftButtonDownEvent, new MouseButtonEventHandler(OnBodyMouseLeftButtonDown), handledEventsToo: true);
         SystemParameters.StaticPropertyChanged += OnSystemParametersChanged;
 
         _portalDebounceTimer = new DispatcherTimer { Interval = TimeSpan.FromMilliseconds(300) };
@@ -125,6 +130,7 @@ public partial class GridfinityWindow : Window
         var isDark = _coordinator.IsDarkTheme;
         DwmBackdropService.ApplyBackdrop(this, _activeBackdrop, isDark, metroSmallCorners: false);
         PaletteResources.Apply(this, _palette);
+        Resources[TextShadowEffectKey] = _palette.UseTextShadow ? CreateFrozenContrastShadow(isDark) : null;
 
         TitleText.Text = Gridfinity.Title.ToUpperInvariant();
         TitleText.Effect = _palette.UseTextShadow ? CreateContrastShadow(isDark) : null;
@@ -164,6 +170,15 @@ public partial class GridfinityWindow : Window
         BottomResizeThumb.Visibility = !lockedOrRolled && edge is ResizeEdge.Bottom or ResizeEdge.All ? Visibility.Visible : Visibility.Collapsed;
     }
 
+    private const string TextShadowEffectKey = "Gf.TextShadowEffect";
+
+    private static DropShadowEffect CreateFrozenContrastShadow(bool isDark)
+    {
+        var effect = CreateContrastShadow(isDark);
+        effect.Freeze();
+        return effect;
+    }
+
     private static DropShadowEffect CreateContrastShadow(bool isDark) => new()
     {
         Color = isDark ? Colors.Black : Colors.White,
@@ -187,82 +202,58 @@ public partial class GridfinityWindow : Window
         var activeTab = Gridfinity.Tabs.FirstOrDefault(t => t.Id == Gridfinity.ActiveTabId) ?? Gridfinity.Tabs[0];
         Gridfinity.ActiveTabId = activeTab.Id;
 
-        var isDark = _coordinator.IsDarkTheme;
-
-        var tabButtons = new List<UIElement>();
-        foreach (var tab in Gridfinity.Tabs)
-        {
-            var isSelected = tab.Id == activeTab.Id;
-            var btn = new Button
-            {
-                Content = tab.Title,
-                FontSize = 12,
-                FontWeight = isSelected ? FontWeights.SemiBold : FontWeights.Normal,
-                Background = Brushes.Transparent,
-                BorderThickness = new Thickness(0, 0, 0, isSelected ? 2 : 0),
-                BorderBrush = Brushes.Transparent,
-                Padding = new Thickness(8, 3, 8, 5),
-                Margin = new Thickness(0, 0, 2, 0),
-                Cursor = System.Windows.Input.Cursors.Hand,
-                ToolTip = string.IsNullOrWhiteSpace(tab.FolderPortalPath)
+        TabsControl.ItemsSource = Gridfinity.Tabs
+            .Select(tab => new TabViewModel(
+                tab,
+                tab.Id == activeTab.Id,
+                string.IsNullOrWhiteSpace(tab.FolderPortalPath)
                     ? "Click to switch · Double-click or right-click to rename"
-                    : $"Folder Portal: {tab.FolderPortalPath}\nDouble-click or right-click to rename"
-            };
-            btn.SetResourceReference(ForegroundProperty, isSelected ? PaletteResources.Foreground : PaletteResources.ForegroundMuted);
-            if (isSelected)
-                btn.SetResourceReference(BorderBrushProperty, PaletteResources.Accent);
+                    : $"Folder Portal: {tab.FolderPortalPath}\nDouble-click or right-click to rename"))
+            .ToList();
 
-            if (_palette.UseTextShadow)
-                btn.Effect = CreateContrastShadow(isDark);
-
-            btn.Click += (_, _) =>
-            {
-                Gridfinity.ActiveTabId = tab.Id;
-                _coordinator.SaveConfig();
-                RenderTabsAndItems();
-            };
-
-            btn.MouseDoubleClick += (_, e) =>
-            {
-                e.Handled = true;
-                RenameTab(tab);
-            };
-
-            btn.MouseRightButtonUp += (_, e) =>
-            {
-                e.Handled = true;
-                ShowTabContextMenu(tab);
-            };
-
-            tabButtons.Add(btn);
-        }
-
-        TabsControl.ItemsSource = tabButtons;
-        RenderItemsForTab(activeTab, isDark);
+        RenderItemsForTab(activeTab);
     }
 
-    private void RenderItemsForTab(GridfinityTab tab, bool isDark)
+    private void RenderItemsForTab(GridfinityTab tab)
     {
         var iconMode = AppearanceResolver.Resolve(_coordinator.Config, Gridfinity).IconSize;
-
         var items = GetEffectiveItemsCached(tab);
         EmptyHintText.Visibility = items.Count == 0 ? Visibility.Visible : Visibility.Collapsed;
 
-        var viewportWidth = BodyScroll.ViewportWidth > 20
-            ? BodyScroll.ViewportWidth
-            : Math.Max(140, (ActualWidth > 0 ? ActualWidth : Width) - 34);
+        _itemsPanel.ShowLabelPills = _palette.UseTextShadow;
+        _itemsPanel.Load(items, iconMode, CurrentViewportWidth(), canRemove: tab.FolderPortalPath is null, LoadTileIconAsync);
+    }
 
-        var cols = ScreenCoordinateService.CalculateGridColumns(viewportWidth, iconMode);
-        var tileWidth = iconMode == IconSizeMode.CompactList
-            ? Math.Max(120, viewportWidth - 4)
-            : Math.Max(68, Math.Floor((viewportWidth - 2) / cols) - 4);
+    private double CurrentViewportWidth() => BodyScroll.ViewportWidth > 20
+        ? BodyScroll.ViewportWidth
+        : Math.Max(140, (ActualWidth > 0 ? ActualWidth : Width) - 34);
 
-        ItemsWrapPanel.Children.Clear();
-        foreach (var item in items)
-        {
-            var card = BuildItemCard(item, iconMode, tileWidth, isDark, _palette.UseTextShadow, tab.FolderPortalPath is null);
-            ItemsWrapPanel.Children.Add(card);
-        }
+    private static Task<ImageSource?> LoadTileIconAsync(GridfinityItem item, bool jumbo) =>
+        Task.FromResult(ShellIconService.GetIcon(item.TargetPath, item.IsFolder, jumbo));
+
+    private void OnTabClick(object sender, RoutedEventArgs e)
+    {
+        if ((sender as FrameworkElement)?.DataContext is not TabViewModel vm)
+            return;
+        Gridfinity.ActiveTabId = vm.Tab.Id;
+        _coordinator.SaveConfig();
+        RenderTabsAndItems();
+    }
+
+    private void OnTabDoubleClick(object sender, MouseButtonEventArgs e)
+    {
+        if ((sender as FrameworkElement)?.DataContext is not TabViewModel vm)
+            return;
+        e.Handled = true;
+        RenameTab(vm.Tab);
+    }
+
+    private void OnTabRightClick(object sender, MouseButtonEventArgs e)
+    {
+        if ((sender as FrameworkElement)?.DataContext is not TabViewModel vm)
+            return;
+        e.Handled = true;
+        ShowTabContextMenu(vm.Tab);
     }
 
     private List<GridfinityItem> GetEffectiveItemsCached(GridfinityTab tab)
@@ -279,32 +270,7 @@ public partial class GridfinityWindow : Window
         if (string.Equals(_cachedPortalPath, tab.FolderPortalPath, StringComparison.OrdinalIgnoreCase))
             return _cachedPortalItems;
 
-        var results = new List<GridfinityItem>();
-        try
-        {
-            foreach (var dir in Directory.EnumerateDirectories(tab.FolderPortalPath).Take(120))
-            {
-                results.Add(new GridfinityItem
-                {
-                    Name = Path.GetFileName(dir),
-                    TargetPath = dir,
-                    IsFolder = true
-                });
-            }
-
-            foreach (var file in Directory.EnumerateFiles(tab.FolderPortalPath).Take(200))
-            {
-                results.Add(new GridfinityItem
-                {
-                    Name = Path.GetFileName(file),
-                    TargetPath = file,
-                    IsFolder = false
-                });
-            }
-        }
-        catch
-        {
-        }
+        var results = FolderPortalReader.Read(tab.FolderPortalPath);
 
         _cachedPortalPath = tab.FolderPortalPath;
         _cachedPortalItems = results;
@@ -359,192 +325,83 @@ public partial class GridfinityWindow : Window
         }
     }
 
-    private Border BuildItemCard(
-        GridfinityItem item,
-        IconSizeMode mode,
-        double tileWidth,
-        bool isDark,
-        bool isClearGlass,
-        bool canRemove)
+    private void OnTileMouseLeftButtonDown(object sender, MouseButtonEventArgs e)
     {
-        var iconSizePx = mode switch
-        {
-            IconSizeMode.Small => 24.0,
-            IconSizeMode.Medium => 36.0,
-            IconSizeMode.Large => 48.0,
-            IconSizeMode.CompactList => 20.0,
-            _ => 36.0
-        };
+        if ((sender as FrameworkElement)?.DataContext is not ItemTileViewModel tile)
+            return;
 
-        var iconSource = ShellIconService.GetIcon(item.TargetPath, item.IsFolder, jumbo: mode is IconSizeMode.Medium or IconSizeMode.Large);
-        FrameworkElement iconVisual;
+        var item = tile.Item;
+        var now = Environment.TickCount64;
+        var isDouble = e.ClickCount >= 2 ||
+                       (string.Equals(_lastClickedItemId, item.Id, StringComparison.Ordinal) && now - _lastClickTicks <= 600);
 
-        if (iconSource is not null)
+        _lastClickedItemId = item.Id;
+        _lastClickTicks = now;
+        e.Handled = true;
+
+        if (isDouble)
         {
-            var image = new Image
-            {
-                Source = iconSource,
-                Width = iconSizePx,
-                Height = iconSizePx,
-                Stretch = Stretch.Uniform
-            };
-            RenderOptions.SetBitmapScalingMode(image, BitmapScalingMode.HighQuality);
-            iconVisual = image;
-        }
-        else
-        {
-            var symbol = new SymbolIcon
-            {
-                Symbol = item.IsFolder ? SymbolRegular.Folder24 : SymbolRegular.Document24,
-                FontSize = Math.Max(12, iconSizePx * 0.6),
-                Foreground = Brushes.White,
-                HorizontalAlignment = System.Windows.HorizontalAlignment.Center,
-                VerticalAlignment = VerticalAlignment.Center
-            };
-            iconVisual = new Border
-            {
-                Width = iconSizePx,
-                Height = iconSizePx,
-                CornerRadius = new CornerRadius(4),
-                Child = symbol
-            };
-            iconVisual.SetResourceReference(Border.BackgroundProperty, PaletteResources.Accent);
+            _lastClickTicks = 0;
+            ShellIconService.Launch(item.TargetPath, item.Arguments);
+            return;
         }
 
-        var labelText = new TextBlock
-        {
-            Text = item.Name,
-            FontSize = 12,
-            FontWeight = isClearGlass ? FontWeights.SemiBold : FontWeights.Normal,
-            TextTrimming = TextTrimming.CharacterEllipsis
-        };
-        labelText.SetResourceReference(TextBlock.ForegroundProperty, PaletteResources.Foreground);
+        _itemsPanel.Select(tile);
+    }
 
-        if (isClearGlass)
-            labelText.Effect = CreateContrastShadow(isDark);
+    private void OnTileMouseRightButtonUp(object sender, MouseButtonEventArgs e)
+    {
+        if ((sender as FrameworkElement)?.DataContext is not ItemTileViewModel tile)
+            return;
 
-        UIElement labelContainer = labelText;
-        if (isClearGlass)
+        e.Handled = true;
+        _itemsPanel.Select(tile);
+        var item = tile.Item;
+        var resolved = ShellIconService.ResolveTargetPath(item.TargetPath);
+        var screenPt = PointToScreen(e.GetPosition(this));
+        var dpi = VisualTreeHelper.GetDpi(this);
+        var dipPt = new System.Windows.Point(screenPt.X / dpi.DpiScaleX, screenPt.Y / dpi.DpiScaleY);
+
+        var ctx = new ContextMenu();
+        var openItem = new MenuItem { Header = "Open" };
+        openItem.Click += (_, _) => ShellIconService.Launch(item.TargetPath, item.Arguments);
+        ctx.Items.Add(openItem);
+
+        if (!string.IsNullOrWhiteSpace(item.OriginalDesktopPath))
         {
-            var pill = new Border
-            {
-                CornerRadius = new CornerRadius(4),
-                Padding = new Thickness(5, 2, 5, 2),
-                Child = labelText
-            };
-            pill.SetResourceReference(Border.BackgroundProperty, PaletteResources.LabelPill);
-            labelContainer = pill;
+            var restoreItem = new MenuItem { Header = "Restore to Desktop" };
+            restoreItem.Click += (_, _) => RestoreItemToDesktop(item);
+            ctx.Items.Add(restoreItem);
         }
 
-        FrameworkElement content;
-        if (mode == IconSizeMode.CompactList)
+        if (File.Exists(resolved) || Directory.Exists(resolved))
         {
-            var row = new DockPanel { LastChildFill = true };
-            iconVisual.Margin = new Thickness(0, 0, 8, 0);
-            DockPanel.SetDock(iconVisual, Dock.Left);
-            row.Children.Add(iconVisual);
-            labelText.VerticalAlignment = VerticalAlignment.Center;
-            row.Children.Add(labelContainer);
-            content = row;
-        }
-        else
-        {
-            var stack = new StackPanel
-            {
-                Orientation = Orientation.Vertical,
-                HorizontalAlignment = System.Windows.HorizontalAlignment.Center
-            };
-            iconVisual.HorizontalAlignment = System.Windows.HorizontalAlignment.Center;
-            iconVisual.Margin = new Thickness(0, 0, 0, 4);
-            labelText.TextAlignment = TextAlignment.Center;
-            labelText.TextWrapping = TextWrapping.Wrap;
-            labelText.MaxHeight = 34;
-            stack.Children.Add(iconVisual);
-            stack.Children.Add(labelContainer);
-            content = stack;
+            var explorerItem = new MenuItem { Header = "Windows Explorer Menu..." };
+            explorerItem.Click += (_, _) => ShellContextMenuService.ShowExplorerContextMenu(this, resolved, dipPt);
+            ctx.Items.Add(explorerItem);
         }
 
-        var border = new Border
+        if (tile.CanRemove)
         {
-            Width = tileWidth,
-            CornerRadius = new CornerRadius(4),
-            BorderThickness = new Thickness(1),
-            BorderBrush = Brushes.Transparent,
-            Background = Brushes.Transparent,
-            Padding = mode == IconSizeMode.CompactList ? new Thickness(6, 4, 6, 4) : new Thickness(5),
-            Margin = new Thickness(2),
-            Cursor = System.Windows.Input.Cursors.Hand,
-            ToolTip = $"{item.Name}\n{item.TargetPath}\n(Double-click to open)",
-            Child = content
-        };
+            ctx.Items.Add(new Separator());
+            var removeItem = new MenuItem { Header = "Remove from Gridfinity" };
+            removeItem.Click += (_, _) => RemoveItemWithConfirmation(item);
+            ctx.Items.Add(removeItem);
+        }
 
-        border.MouseEnter += (_, _) =>
+        ctx.IsOpen = true;
+    }
+
+    private void OnBodyMouseLeftButtonDown(object sender, MouseButtonEventArgs e)
+    {
+        var context = e.OriginalSource switch
         {
-            border.SetResourceReference(Border.BackgroundProperty, PaletteResources.TileHover);
-            border.SetResourceReference(Border.BorderBrushProperty, PaletteResources.TileHoverBorder);
+            FrameworkElement fe => fe.DataContext,
+            FrameworkContentElement fce => fce.DataContext,
+            _ => null
         };
-        border.MouseLeave += (_, _) =>
-        {
-            border.Background = Brushes.Transparent;
-            border.BorderBrush = Brushes.Transparent;
-        };
-
-        border.MouseLeftButtonDown += (_, e) =>
-        {
-            var now = Environment.TickCount64;
-            var isDouble = e.ClickCount >= 2 ||
-                           (string.Equals(_lastClickedItemId, item.Id, StringComparison.Ordinal) && now - _lastClickTicks <= 600);
-
-            _lastClickedItemId = item.Id;
-            _lastClickTicks = now;
-
-            if (isDouble)
-            {
-                _lastClickTicks = 0;
-                e.Handled = true;
-                ShellIconService.Launch(item.TargetPath, item.Arguments);
-            }
-        };
-
-        border.MouseRightButtonUp += (_, e) =>
-        {
-            e.Handled = true;
-            var resolved = ShellIconService.ResolveTargetPath(item.TargetPath);
-            var screenPt = PointToScreen(e.GetPosition(this));
-            var dpi = VisualTreeHelper.GetDpi(this);
-            var dipPt = new System.Windows.Point(screenPt.X / dpi.DpiScaleX, screenPt.Y / dpi.DpiScaleY);
-
-            var ctx = new ContextMenu();
-            var openItem = new MenuItem { Header = "Open" };
-            openItem.Click += (_, _) => ShellIconService.Launch(item.TargetPath, item.Arguments);
-            ctx.Items.Add(openItem);
-
-            if (!string.IsNullOrWhiteSpace(item.OriginalDesktopPath))
-            {
-                var restoreItem = new MenuItem { Header = "Restore to Desktop" };
-                restoreItem.Click += (_, _) => RestoreItemToDesktop(item);
-                ctx.Items.Add(restoreItem);
-            }
-
-            if (File.Exists(resolved) || Directory.Exists(resolved))
-            {
-                var explorerItem = new MenuItem { Header = "Windows Explorer Menu..." };
-                explorerItem.Click += (_, _) => ShellContextMenuService.ShowExplorerContextMenu(this, resolved, dipPt);
-                ctx.Items.Add(explorerItem);
-            }
-
-            if (canRemove)
-            {
-                ctx.Items.Add(new Separator());
-                var removeItem = new MenuItem { Header = "Remove from Gridfinity" };
-                removeItem.Click += (_, _) => RemoveItemWithConfirmation(item);
-                ctx.Items.Add(removeItem);
-            }
-
-            ctx.IsOpen = true;
-        };
-
-        return border;
+        if (context is not ItemTileViewModel)
+            _itemsPanel.ClearSelection();
     }
 
     private void RemoveItemWithConfirmation(GridfinityItem item)
@@ -672,7 +529,7 @@ public partial class GridfinityWindow : Window
             _expandedHeight = ActualHeight;
 
         if (e.WidthChanged)
-            RenderTabsAndItems();
+            _itemsPanel.Relayout(CurrentViewportWidth());
     }
 
     private void OnFrameMouseEnter(object sender, System.Windows.Input.MouseEventArgs e)
