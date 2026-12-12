@@ -67,3 +67,22 @@ jobs:
           files: |
             artifacts/installer/DesktopGridfinity-Setup.exe
             artifacts/portable/DesktopGridfinity.exe
+
+  core-tests:
+    name: Core tests (${{ matrix.os }})
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, macos-latest]
+    runs-on: ${{ matrix.os }}
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup .NET 8 SDK
+        uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: '8.0.x'
+
+      - name: Run Core tests
+        run: dotnet test tests/DesktopGridfinity.Core.Tests/DesktopGridfinity.Core.Tests.csproj --configuration Release

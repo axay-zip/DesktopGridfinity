@@ -72,6 +72,48 @@ public sealed class DesktopItemTransferServiceTests : IDisposable
         Assert.Equal(Path.Combine(_rootDir, "App (2).lnk"), next);
     }
 
+    [Fact]
+    public void TryMoveEntry_FallsBackToCopyThenDelete_WhenMoveThrows()
+    {
+        var source = Path.Combine(_rootDir, "src", "Projects");
+        Directory.CreateDirectory(Path.Combine(source, "sub"));
+        File.WriteAllText(Path.Combine(source, "a.txt"), "A");
+        File.WriteAllText(Path.Combine(source, "sub", "b.txt"), "B");
+        var dest = Path.Combine(_rootDir, "dest", "Projects");
+
+        var moved = DesktopItemTransferService.TryMoveEntry(source, dest, isFolder: true,
+            directoryMove: (_, _) => throw new IOException("Cross-device link"));
+
+        Assert.True(moved);
+        Assert.False(Directory.Exists(source));
+        Assert.Equal("A", File.ReadAllText(Path.Combine(dest, "a.txt")));
+        Assert.Equal("B", File.ReadAllText(Path.Combine(dest, "sub", "b.txt")));
+    }
+
+    [Fact]
+    public void TryMoveEntry_KeepsSource_WhenFallbackCopyFails()
+    {
+        var source = Path.Combine(_rootDir, "src", "Projects");
+        Directory.CreateDirectory(source);
+        File.WriteAllText(Path.Combine(source, "a.txt"), "A");
+        File.WriteAllText(Path.Combine(source, "b.txt"), "B");
+        var dest = Path.Combine(_rootDir, "dest", "Projects");
+
+        var copies = 0;
+        var moved = DesktopItemTransferService.TryMoveEntry(source, dest, isFolder: true,
+            directoryMove: (_, _) => throw new IOException("Cross-device link"),
+            copyFile: (from, to) =>
+            {
+                if (++copies == 2) throw new IOException("Disk full");
+                File.Copy(from, to);
+            });
+
+        Assert.False(moved);
+        Assert.True(File.Exists(Path.Combine(source, "a.txt")));
+        Assert.True(File.Exists(Path.Combine(source, "b.txt")));
+        Assert.False(Directory.Exists(dest));
+    }
+
     public void Dispose()
     {
         if (Directory.Exists(_rootDir))

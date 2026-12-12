@@ -1,4 +1,5 @@
 using DesktopGridfinity.Core.Models;
+using DesktopGridfinity.Core.Platform;
 
 namespace DesktopGridfinity.Core.Services;
 
@@ -10,7 +11,7 @@ public static class DesktopItemTransferService
     public static string GetItemsStorageDirectory(string gridfinityId, string? appDataOverride = null)
     {
         var baseDir = string.IsNullOrWhiteSpace(appDataOverride)
-            ? Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData), "DesktopGridfinity")
+            ? AppPaths.DataRoot
             : appDataOverride;
 
         return Path.Combine(baseDir, "Items", gridfinityId);
@@ -33,18 +34,34 @@ public static class DesktopItemTransferService
         return Path.Combine(directory, $"{stem}_{Guid.NewGuid():N}{ext}");
     }
 
-    public static string FormatDisplayName(string path)
+    public static string FormatDisplayName(string path) => FormatDisplayName(path, HostOsInfo.Current);
+
+    /// <summary>The file name, without the extension when it is a shortcut/launcher type on <paramref name="os"/>.</summary>
+    public static string FormatDisplayName(string path, HostOs os)
     {
-        var name = Path.GetFileName(path.TrimEnd(Path.DirectorySeparatorChar, Path.AltDirectorySeparatorChar));
-        if (name.EndsWith(".lnk", StringComparison.OrdinalIgnoreCase) ||
-            name.EndsWith(".url", StringComparison.OrdinalIgnoreCase))
+        var name = PathRules.GetFileName(path, os);
+        foreach (var ext in PathRules.ShortcutExtensions(os))
         {
-            return Path.GetFileNameWithoutExtension(name);
+            if (name.Length > ext.Length && name.EndsWith(ext, StringComparison.OrdinalIgnoreCase))
+                return name[..^ext.Length];
         }
         return name;
     }
 
-    public static bool TryMoveEntry(string source, string destination, bool isFolder)
+    public static bool TryMoveEntry(string source, string destination, bool isFolder) =>
+        TryMoveEntry(source, destination, isFolder, Directory.Move);
+
+    /// <summary>
+    /// Moves a file or folder. Folders that cannot be moved directly (for example across mounts, where
+    /// <see cref="Directory.Move"/> throws) are copied and then deleted; if the copy fails the partial copy is
+    /// removed and the source is left untouched.
+    /// </summary>
+    internal static bool TryMoveEntry(
+        string source,
+        string destination,
+        bool isFolder,
+        Action<string, string> directoryMove,
+        Action<string, string>? copyFile = null)
     {
         try
         {
@@ -52,17 +69,59 @@ public static class DesktopItemTransferService
             if (!string.IsNullOrWhiteSpace(destDir))
                 Directory.CreateDirectory(destDir);
 
-            if (isFolder)
-                Directory.Move(source, destination);
-            else
-                File.Move(source, destination);
+            if (!isFolder)
+            {
+                File.Move(source, destination); // already copies across volumes
+                return true;
+            }
 
-            return true;
+            try
+            {
+                directoryMove(source, destination);
+                return true;
+            }
+            catch (IOException) when (Directory.Exists(source) && !Directory.Exists(destination))
+            {
+                return CopyThenDelete(source, destination, copyFile ?? ((from, to) => File.Copy(from, to)));
+            }
         }
         catch
         {
             return false;
         }
+    }
+
+    private static bool CopyThenDelete(string source, string destination, Action<string, string> copyFile)
+    {
+        try
+        {
+            CopyDirectory(source, destination, copyFile);
+        }
+        catch
+        {
+            try { if (Directory.Exists(destination)) Directory.Delete(destination, recursive: true); }
+            catch { /* best effort: the source is still intact */ }
+            return false;
+        }
+
+        try
+        {
+            Directory.Delete(source, recursive: true);
+        }
+        catch
+        {
+            // Everything is safely at the destination; a leftover source is better than lost data.
+        }
+        return true;
+    }
+
+    private static void CopyDirectory(string source, string destination, Action<string, string> copyFile)
+    {
+        Directory.CreateDirectory(destination);
+        foreach (var file in Directory.EnumerateFiles(source))
+            copyFile(file, Path.Combine(destination, Path.GetFileName(file)));
+        foreach (var dir in Directory.EnumerateDirectories(source))
+            CopyDirectory(dir, Path.Combine(destination, Path.GetFileName(dir)), copyFile);
     }
 
     public static GridfinityItem? ImportEntry(
