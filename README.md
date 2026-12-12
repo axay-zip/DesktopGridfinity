@@ -8,7 +8,7 @@ A Windows desktop organization app inspired by Stardock Fences. Built with **.NE
 
 - **Hybrid Metro + Windows 11 Fluent UI**
   - Rounded Fluent frames (8 px windows, 4 px tiles and label pills), Segoe UI Variable typography, Fluent System Icons, and animated hover, selection and tab-underline states.
-  - **Theme presets** in Settings: *Frosted*, *Midnight*, *Paper*, *Clear Glass*, and **Match Wallpaper** (tints the surface from your wallpaper's dominant colour).
+  - **Theme presets** in Settings: *Frosted*, *Midnight*, *Paper*, *Clear Glass*, and **Match Wallpaper** (tints the surface from your wallpaper's dominant colour). Presets never change your Light/Dark theme; each has a light and a dark variant.
   - A single palette drives every colour; label pills and text meet WCAG contrast over the chosen backdrop, and Windows High Contrast is respected.
   - Native Windows 11 `dwmapi.dll` backdrops (**Mica**, **Acrylic**, **Mica Alt (Tabbed)**) via `WindowChrome`, plus **Clear Glass** with high-contrast text shadows and frosted label pills for legibility over any wallpaper.
   - **Light, Dark, and System-Synced** themes with automatic Windows DWM accent color synchronization.
