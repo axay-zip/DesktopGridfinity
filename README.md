@@ -87,9 +87,10 @@ app is unchanged. What each desktop supports is listed in [docs/platform-support
 ### macOS (13 Ventura or later)
 1. Download `DesktopGridfinity-macos-arm64.zip` (Apple silicon) or `DesktopGridfinity-macos-x64.zip` (Intel) from
    GitHub Releases, unzip it and move **DesktopGridfinity.app** to **Applications**.
-2. The build is not notarised, so the first launch is blocked: **right-click the app → Open → Open**, or open
+2. The build is not notarised, so Gatekeeper blocks the first launch of a downloaded copy: open
    **System Settings → Privacy & Security** and click **Open Anyway**. (Terminal alternative:
-   `xattr -dr com.apple.quarantine /Applications/DesktopGridfinity.app`.)
+   `xattr -dr com.apple.quarantine /Applications/DesktopGridfinity.app`.) An app you build yourself on the same
+   Mac is not blocked. See [Gatekeeper](docs/platform-support.md#macos-gatekeeper) for why.
 3. The app lives in the menu bar (no Dock icon). Ctrl+Option+H shows or hides the panels.
 4. To uninstall, turn off **Start at login** in Settings, then delete the app. Settings stay in
    `~/Library/Application Support/DesktopGridfinity`.
