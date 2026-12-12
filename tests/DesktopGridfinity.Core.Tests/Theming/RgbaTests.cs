@@ -37,4 +37,23 @@ public sealed class RgbaTests
     {
         Assert.Equal(new Rgba(1, 2, 3, 9), new Rgba(1, 2, 3).WithAlpha(9));
     }
+
+    [Fact]
+    public void EnsureContrast_ReturnsColourUnchangedWhenAlreadyEnough()
+    {
+        var c = new Rgba(20, 30, 40);
+        Assert.Equal(c, Rgba.EnsureContrast(c, new Rgba(255, 255, 255), 4.5, new Rgba(0, 0, 0)));
+    }
+
+    [Fact]
+    public void EnsureContrast_MixesTowardTargetJustEnough()
+    {
+        var white = new Rgba(255, 255, 255);
+        var result = Rgba.EnsureContrast(new Rgba(0x40, 0x80, 0xC0), white, 7.0, new Rgba(0, 0, 0));
+
+        Assert.True(Rgba.ContrastRatio(result, white) >= 7.0);
+        // One step less mixing would not have been enough: it is the lightest readable shade.
+        var lighter = new Rgba((byte)Math.Min(255, result.R + 6), (byte)Math.Min(255, result.G + 6), (byte)Math.Min(255, result.B + 6));
+        Assert.True(Rgba.ContrastRatio(lighter, white) < 7.0);
+    }
 }

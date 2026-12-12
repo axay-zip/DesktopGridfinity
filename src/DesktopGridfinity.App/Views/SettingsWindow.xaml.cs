@@ -29,7 +29,7 @@ public partial class SettingsWindow : FluentWindow
         BackdropCombo.ItemsSource = Enum.GetValues<BackdropMaterial>();
         BackgroundStyleCombo.ItemsSource = Enum.GetValues<BackgroundStyleMode>();
         IconSizeCombo.ItemsSource = Enum.GetValues<IconSizeMode>();
-        ThemePresetCombo.ItemsSource = ThemePresets.All.Append(ThemePresets.FromWallpaper(new Rgba(0, 0, 0), isDark: true)).ToList();
+        ThemePresetCombo.ItemsSource = ThemePresets.All.Append(ThemePresets.FromWallpaper(new Rgba(0, 0, 0))).ToList();
         ThemePresetCombo.SelectedIndex = 0;
 
         ResizeEdgeCombo.ItemsSource = Enum.GetValues<ResizeEdge>();
@@ -164,20 +164,33 @@ public partial class SettingsWindow : FluentWindow
         if (preset.Id == "wallpaper")
         {
             var path = WallpaperService.TryGetWallpaperPath();
-            Rgba? dominant = null;
-            if (path is not null)
+            if (path is null)
             {
-                ApplyPresetButton.IsEnabled = false;
-                try { dominant = await Task.Run(() => ReadDominantColor(path)); }
-                finally { ApplyPresetButton.IsEnabled = true; }
-            }
-
-            if (dominant is null)
-            {
-                PresetInfoBar.IsOpen = true;
+                ShowPresetInfo(InfoBarSeverity.Warning, "No wallpaper image found",
+                    "Your desktop background is a solid colour, or Windows has no copy of the picture.");
                 return;
             }
-            preset = ThemePresets.FromWallpaper(dominant.Value, _coordinator.IsDarkTheme);
+
+            Rgba dominant;
+            ApplyPresetButton.IsEnabled = false;
+            try
+            {
+                dominant = await Task.Run(() => ReadDominantColor(path));
+            }
+            catch (Exception ex)
+            {
+                App.LogException("MatchWallpaper", ex);
+                ShowPresetInfo(InfoBarSeverity.Error, "Couldn't read the wallpaper image", $"{path}: {ex.Message}");
+                return;
+            }
+            finally
+            {
+                ApplyPresetButton.IsEnabled = true;
+            }
+
+            preset = ThemePresets.FromWallpaper(dominant);
+            ShowPresetInfo(InfoBarSeverity.Success, "Matched your wallpaper",
+                $"Dominant colour {ColorHex.ToHex(dominant)}. Re-apply after changing your wallpaper or theme.");
         }
 
         ThemePresets.ApplyTo(_coordinator.Config, preset, _coordinator.IsDarkTheme);
@@ -185,30 +198,33 @@ public partial class SettingsWindow : FluentWindow
         RefreshAll();
     }
 
-    /// <summary>Decodes the wallpaper scaled to 256 px wide and returns its dominant colour, or null if it cannot be read.</summary>
-    private static Rgba? ReadDominantColor(string path)
+    private void ShowPresetInfo(InfoBarSeverity severity, string title, string message)
     {
-        try
-        {
-            var decoder = System.Windows.Media.Imaging.BitmapDecoder.Create(
-                new Uri(path),
-                System.Windows.Media.Imaging.BitmapCreateOptions.IgnoreColorProfile,
-                System.Windows.Media.Imaging.BitmapCacheOption.OnLoad);
-            var frame = decoder.Frames[0];
-            var scale = Math.Min(1.0, 256.0 / frame.PixelWidth);
-            var scaled = new System.Windows.Media.Imaging.TransformedBitmap(frame, new System.Windows.Media.ScaleTransform(scale, scale));
-            var bgra = new System.Windows.Media.Imaging.FormatConvertedBitmap(scaled, System.Windows.Media.PixelFormats.Bgra32, null, 0);
+        PresetInfoBar.Severity = severity;
+        PresetInfoBar.Title = title;
+        PresetInfoBar.Message = message;
+        PresetInfoBar.IsOpen = true;
+    }
 
-            var width = bgra.PixelWidth;
-            var height = bgra.PixelHeight;
-            var pixels = new byte[width * height * 4];
-            bgra.CopyPixels(pixels, width * 4, 0);
-            return DominantColor.FromBgra32(pixels, width, height);
-        }
-        catch
-        {
-            return null;
-        }
+    /// <summary>Decodes the wallpaper scaled to 256 px wide and returns its dominant colour. Throws if the file cannot be decoded.</summary>
+    private static Rgba ReadDominantColor(string path)
+    {
+        // A stream, not a Uri: Windows' cached copy has no file extension and paths may contain '#'.
+        using var stream = new FileStream(path, FileMode.Open, FileAccess.Read, FileShare.ReadWrite | FileShare.Delete);
+        var decoder = System.Windows.Media.Imaging.BitmapDecoder.Create(
+            stream,
+            System.Windows.Media.Imaging.BitmapCreateOptions.IgnoreColorProfile,
+            System.Windows.Media.Imaging.BitmapCacheOption.OnLoad);
+        var frame = decoder.Frames[0];
+        var scale = Math.Min(1.0, 256.0 / frame.PixelWidth);
+        var scaled = new System.Windows.Media.Imaging.TransformedBitmap(frame, new System.Windows.Media.ScaleTransform(scale, scale));
+        var bgra = new System.Windows.Media.Imaging.FormatConvertedBitmap(scaled, System.Windows.Media.PixelFormats.Bgra32, null, 0);
+
+        var width = bgra.PixelWidth;
+        var height = bgra.PixelHeight;
+        var pixels = new byte[width * height * 4];
+        bgra.CopyPixels(pixels, width * 4, 0);
+        return DominantColor.FromBgra32(pixels, width, height);
     }
 
     private void OnOpacitySliderChanged(object sender, RoutedPropertyChangedEventArgs<double> e)

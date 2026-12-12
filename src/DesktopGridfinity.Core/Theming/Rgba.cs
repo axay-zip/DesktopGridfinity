@@ -42,6 +42,27 @@ public readonly record struct Rgba(byte R, byte G, byte B, byte A = 255)
         static byte Lerp(byte x, byte y, double f) => (byte)Math.Round(x + (y - x) * f);
     }
 
+    /// <summary>
+    /// Returns <paramref name="color"/> mixed toward <paramref name="toward"/> just enough to reach
+    /// <paramref name="minRatio"/> contrast with <paramref name="text"/> (unchanged if it already does).
+    /// </summary>
+    public static Rgba EnsureContrast(Rgba color, Rgba text, double minRatio, Rgba toward)
+    {
+        if (ContrastRatio(color, text) >= minRatio)
+            return color;
+        if (ContrastRatio(toward, text) < minRatio)
+            return toward;
+
+        double lo = 0.0, hi = 1.0;
+        for (var i = 0; i < 24; i++)
+        {
+            var mid = (lo + hi) / 2;
+            if (ContrastRatio(Mix(color, toward, mid), text) >= minRatio) hi = mid;
+            else lo = mid;
+        }
+        return Mix(color, toward, hi);
+    }
+
     internal static double RelativeLuminance(Rgba c) =>
         0.2126 * Linearize(c.R) + 0.7152 * Linearize(c.G) + 0.0722 * Linearize(c.B);
 

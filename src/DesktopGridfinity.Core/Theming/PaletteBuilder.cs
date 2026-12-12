@@ -41,6 +41,11 @@ public static class PaletteBuilder
     private static readonly Rgba DarkLabelPill = new(14, 18, 26, 176);
     private static readonly Rgba LightLabelPill = new(248, 250, 253, 182);
 
+    /// <summary>The text colour used for the given theme.</summary>
+    private const double MinSurfaceContrast = 4.5;
+
+    public static Rgba ForegroundFor(bool isDark) => isDark ? DarkForeground : LightForeground;
+
     public static GridfinityPalette Build(ResolvedAppearance appearance, ThemeContext context)
     {
         ArgumentNullException.ThrowIfNull(appearance);
@@ -53,7 +58,13 @@ public static class PaletteBuilder
         var primary = ColorHex.ParseOrDefault(appearance.PrimaryHex, isDark ? DarkBackground : LightBackground);
         var secondary = ColorHex.ParseOrDefault(appearance.SecondaryHex, isDark ? DarkBackground2 : LightBackground2);
         var accent = ColorHex.ParseOrDefault(appearance.AccentHex, context.SystemAccent).WithAlpha(255);
-        var fg = isDark ? DarkForeground : LightForeground;
+        var fg = ForegroundFor(isDark);
+
+        // A surface chosen for the other theme (for example a preset applied before the theme was switched)
+        // would put dark text on dark or light on light: shift it toward the theme's base just enough to read.
+        var themeBase = isDark ? new Rgba(0, 0, 0) : new Rgba(255, 255, 255);
+        primary = Rgba.EnsureContrast(primary.WithAlpha(255), fg, MinSurfaceContrast, themeBase);
+        secondary = Rgba.EnsureContrast(secondary.WithAlpha(255), fg, MinSurfaceContrast, themeBase);
 
         var headerTint = isClearGlass
             ? (isDark ? new Rgba(16, 20, 28, 135) : new Rgba(248, 250, 253, 165))

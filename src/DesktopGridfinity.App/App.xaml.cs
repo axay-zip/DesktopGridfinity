@@ -76,7 +76,7 @@ public partial class App : System.Windows.Application
         };
     }
 
-    private static void LogException(string source, Exception ex)
+    internal static void LogException(string source, Exception ex)
     {
         try
         {

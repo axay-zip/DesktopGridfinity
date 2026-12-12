@@ -126,4 +126,22 @@ public sealed class PaletteBuilderTests
         var worstWallpaper = isDark ? new Rgba(255, 255, 255) : new Rgba(0, 0, 0);
         Assert.True(Rgba.ContrastRatio(p.Foreground, p.LabelPill.CompositeOver(worstWallpaper)) >= 4.5);
     }
+
+    [Theory]
+    [InlineData(false, "#1C212B", "#11161F")]  // dark surface chosen, light theme active
+    [InlineData(true, "#F7F5F0", "#ECE8DF")]   // light surface chosen, dark theme active
+    public void Build_SurfaceUnreadableForTheme_IsAdjustedToReadable(bool isDark, string primary, string secondary)
+    {
+        var p = PaletteBuilder.Build(Look(primary: primary, secondary: secondary, style: BackgroundStyleMode.SubtleGradient), Ctx(isDark));
+
+        Assert.True(Rgba.ContrastRatio(p.Background.WithAlpha(255), p.Foreground) >= 4.5);
+        Assert.True(Rgba.ContrastRatio(p.BackgroundGradientEnd!.Value.WithAlpha(255), p.Foreground) >= 4.5);
+    }
+
+    [Fact]
+    public void Build_ReadableSurface_IsUnchanged()
+    {
+        var p = PaletteBuilder.Build(Look(primary: "#1C212B"), Ctx(isDark: true));
+        Assert.Equal(new Rgba(0x1C, 0x21, 0x2B), p.Background.WithAlpha(255));
+    }
 }

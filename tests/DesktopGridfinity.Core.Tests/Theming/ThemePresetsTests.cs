@@ -5,6 +5,8 @@ namespace DesktopGridfinity.Core.Tests.Theming;
 
 public sealed class ThemePresetsTests
 {
+    private static ThemePreset Preset(string id) => ThemePresets.All.Single(p => p.Id == id);
+
     [Fact]
     public void All_ContainsTheFourNamedPresets()
     {
@@ -22,43 +24,66 @@ public sealed class ThemePresetsTests
     {
         Assert.All(ThemePresets.All, p =>
         {
-            Assert.True(ColorHex.TryParse(p.PrimaryHex, out _));
-            Assert.True(ColorHex.TryParse(p.SecondaryHex, out _));
+            Assert.True(ColorHex.TryParse(p.DarkPrimaryHex, out _));
+            Assert.True(ColorHex.TryParse(p.DarkSecondaryHex, out _));
+            Assert.True(ColorHex.TryParse(p.LightPrimaryHex, out _));
+            Assert.True(ColorHex.TryParse(p.LightSecondaryHex, out _));
         });
     }
 
     [Fact]
-    public void Midnight_HasExactValues()
+    public void Midnight_KeepsItsOriginalDarkColours()
     {
-        Assert.Equal(
-            new ThemePreset("midnight", "Midnight", BackdropMaterial.Mica, 0.92, BackgroundStyleMode.SubtleGradient, "#0B1020", "#1A1F3A", AppThemeMode.Dark),
-            ThemePresets.All.Single(p => p.Id == "midnight"));
+        var midnight = Preset("midnight");
+        Assert.Equal("#0B1020", midnight.DarkPrimaryHex);
+        Assert.Equal("#1A1F3A", midnight.DarkSecondaryHex);
+        Assert.Equal(BackdropMaterial.Mica, midnight.Backdrop);
+        Assert.Equal(0.92, midnight.Opacity);
+        Assert.Equal(BackgroundStyleMode.SubtleGradient, midnight.BackgroundStyle);
     }
 
     [Fact]
     public void ApplyTo_SetsGlobalFields()
     {
+        const string lightPrimary = "#F7F5F0", lightSecondary = "#ECE8DF"; // Paper's original colours
         var cfg = new AppConfig();
-        var paper = ThemePresets.All.Single(p => p.Id == "paper");
 
-        ThemePresets.ApplyTo(cfg, paper);
+        ThemePresets.ApplyTo(cfg, Preset("paper"), isDark: false);
 
         Assert.Equal(BackdropMaterial.Mica, cfg.GlobalBackdrop);
         Assert.Equal(0.95, cfg.GlobalOpacity);
         Assert.Equal(BackgroundStyleMode.Solid, cfg.GlobalBackgroundStyle);
-        Assert.Equal("#F7F5F0", cfg.GlobalBackgroundColorHex);
-        Assert.Equal("#ECE8DF", cfg.GlobalGradientSecondaryHex);
-        Assert.Equal(AppThemeMode.Light, cfg.ThemeMode);
+        Assert.Equal(lightPrimary, cfg.GlobalBackgroundColorHex);
+        Assert.Equal(lightSecondary, cfg.GlobalGradientSecondaryHex);
+    }
+
+    [Theory]
+    [InlineData(AppThemeMode.Light, false)]
+    [InlineData(AppThemeMode.Dark, true)]
+    [InlineData(AppThemeMode.System, true)]
+    [InlineData(AppThemeMode.System, false)]
+    public void ApplyTo_NeverChangesThemeMode(AppThemeMode mode, bool isDark)
+    {
+        foreach (var preset in ThemePresets.All)
+        {
+            var cfg = new AppConfig { ThemeMode = mode };
+            ThemePresets.ApplyTo(cfg, preset, isDark);
+            Assert.Equal(mode, cfg.ThemeMode);
+        }
     }
 
     [Fact]
-    public void ApplyTo_LeavesThemeModeWhenPresetThemeIsNull()
+    public void ApplyTo_PicksTheVariantForTheCurrentTheme()
     {
-        var cfg = new AppConfig { ThemeMode = AppThemeMode.Light };
+        var cfg = new AppConfig();
+        var midnight = Preset("midnight");
 
-        ThemePresets.ApplyTo(cfg, ThemePresets.All.Single(p => p.Id == "frosted"));
+        ThemePresets.ApplyTo(cfg, midnight, isDark: true);
+        Assert.Equal(midnight.DarkPrimaryHex, cfg.GlobalBackgroundColorHex);
 
-        Assert.Equal(AppThemeMode.Light, cfg.ThemeMode);
+        ThemePresets.ApplyTo(cfg, midnight, isDark: false);
+        Assert.Equal(midnight.LightPrimaryHex, cfg.GlobalBackgroundColorHex);
+        Assert.Equal(midnight.LightSecondaryHex, cfg.GlobalGradientSecondaryHex);
     }
 
     [Fact]
@@ -70,32 +95,11 @@ public sealed class ThemePresetsTests
         };
         var cfg = new AppConfig { Gridfinities = [g] };
 
-        ThemePresets.ApplyTo(cfg, ThemePresets.All.Single(p => p.Id == "midnight"));
+        ThemePresets.ApplyTo(cfg, Preset("midnight"), isDark: true);
 
         Assert.True(g.Appearance.OverrideGlobal);
         Assert.Equal(BackdropMaterial.ClearGlass, g.Appearance.Backdrop);
         Assert.Equal("#123456", g.Appearance.BackgroundColorHex);
-    }
-
-    [Fact]
-    public void FromWallpaper_Dark_MixesTowardBlack()
-    {
-        var preset = ThemePresets.FromWallpaper(new Rgba(0x40, 0x80, 0xC0), isDark: true);
-        Assert.Equal("wallpaper", preset.Id);
-        Assert.Equal("Match Wallpaper", preset.DisplayName);
-        Assert.Equal(BackdropMaterial.Acrylic, preset.Backdrop);
-        Assert.Equal(0.78, preset.Opacity);
-        Assert.Equal(BackgroundStyleMode.SubtleGradient, preset.BackgroundStyle);
-        Assert.Null(preset.ThemeMode);
-        Assert.Equal("#102030", preset.PrimaryHex);
-        Assert.Equal("#080F17", preset.SecondaryHex);
-    }
-
-    [Fact]
-    public void FromWallpaper_Light_MixesTowardWhite()
-    {
-        var preset = ThemePresets.FromWallpaper(new Rgba(0x40, 0x80, 0xC0), isDark: false);
-        Assert.Equal("#CFDFEF", preset.PrimaryHex);
     }
 
     [Theory]
@@ -103,20 +107,58 @@ public sealed class ThemePresetsTests
     [InlineData(true)]
     public void ApplyTo_SurfaceContrastsWithThemeText_ForEveryPreset(bool isDark)
     {
-        // Text colours used by PaletteBuilder for each theme.
-        var text = isDark ? new Rgba(246, 248, 252) : new Rgba(17, 24, 39);
-
+        var text = PaletteBuilder.ForegroundFor(isDark);
         foreach (var preset in ThemePresets.All)
         {
-            if (preset.ThemeMode is { } forced && (forced == AppThemeMode.Dark) != isDark)
-                continue; // The preset switches theme itself; the other case cannot occur.
+            var cfg = new AppConfig();
+            ThemePresets.ApplyTo(cfg, preset, isDark);
 
-            var config = new AppConfig { ThemeMode = isDark ? AppThemeMode.Dark : AppThemeMode.Light };
-            ThemePresets.ApplyTo(config, preset, isDark);
-
-            var surface = ColorHex.ParseOrDefault(config.GlobalBackgroundColorHex, new Rgba(128, 128, 128));
+            var surface = ColorHex.ParseOrDefault(cfg.GlobalBackgroundColorHex, new Rgba(128, 128, 128));
             Assert.True(Rgba.ContrastRatio(surface, text) >= 4.5,
-                $"{preset.Id} in {(isDark ? "dark" : "light")} theme: surface {config.GlobalBackgroundColorHex} has contrast {Rgba.ContrastRatio(surface, text):0.0}");
+                $"{preset.Id} ({(isDark ? "dark" : "light")}): {cfg.GlobalBackgroundColorHex} contrast {Rgba.ContrastRatio(surface, text):0.0}");
         }
+    }
+
+    [Fact]
+    public void FromWallpaper_HasWallpaperIdentity()
+    {
+        var preset = ThemePresets.FromWallpaper(new Rgba(0x40, 0x80, 0xC0));
+        Assert.Equal("wallpaper", preset.Id);
+        Assert.Equal("Match Wallpaper", preset.DisplayName);
+        Assert.Equal(BackdropMaterial.Acrylic, preset.Backdrop);
+        Assert.Equal(BackgroundStyleMode.SubtleGradient, preset.BackgroundStyle);
+    }
+
+    [Theory]
+    [InlineData("#4080C0")]
+    [InlineData("#FFFFFF")]
+    [InlineData("#000000")]
+    [InlineData("#F2D21B")]   // saturated yellow
+    [InlineData("#7A1E1E")]   // deep red
+    public void FromWallpaper_BothVariantsStayReadable(string dominantHex)
+    {
+        var preset = ThemePresets.FromWallpaper(ColorHex.ParseOrDefault(dominantHex, default));
+
+        foreach (var isDark in new[] { true, false })
+        {
+            var text = PaletteBuilder.ForegroundFor(isDark);
+            var primary = ColorHex.ParseOrDefault(isDark ? preset.DarkPrimaryHex : preset.LightPrimaryHex, default);
+            var secondary = ColorHex.ParseOrDefault(isDark ? preset.DarkSecondaryHex : preset.LightSecondaryHex, default);
+            Assert.True(Rgba.ContrastRatio(primary, text) >= 7.0, $"{dominantHex} primary ({isDark})");
+            Assert.True(Rgba.ContrastRatio(secondary, text) >= 7.0, $"{dominantHex} secondary ({isDark})");
+        }
+    }
+
+    [Fact]
+    public void FromWallpaper_KeepsVisibleHue()
+    {
+        // The old rule (75 % toward black) turned #4080C0 into #102030: nearly indistinguishable from Frosted.
+        var preset = ThemePresets.FromWallpaper(new Rgba(0x40, 0x80, 0xC0));
+        var dark = ColorHex.ParseOrDefault(preset.DarkPrimaryHex, default);
+        var light = ColorHex.ParseOrDefault(preset.LightPrimaryHex, default);
+
+        Assert.True(dark.B > dark.G && dark.G > dark.R, preset.DarkPrimaryHex);
+        Assert.True(light.B > light.G && light.G > light.R, preset.LightPrimaryHex);
+        Assert.True(dark.B >= 0x40, $"dark variant too close to black: {preset.DarkPrimaryHex}");
     }
 }
