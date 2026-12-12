@@ -9,6 +9,11 @@ namespace DesktopGridfinity.Interop;
 
 public static class DwmBackdropService
 {
+    /// <summary>
+    /// True when DWM can render Mica/Acrylic/Tabbed system backdrops (Windows 11 22H2, build 22621, or newer).
+    /// </summary>
+    public static bool SupportsSystemBackdrop { get; } = Environment.OSVersion.Version.Build >= 22621;
+
     public static bool IsSystemLightTheme()
     {
         try

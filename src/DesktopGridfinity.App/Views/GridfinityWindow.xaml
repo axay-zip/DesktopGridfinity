@@ -12,11 +12,12 @@
         DragLeave="OnDragLeave"
         Drop="OnDrop"
         SizeChanged="OnWindowSizeChanged"
+        FontFamily="{DynamicResource Gf.BodyFont}"
         Title="Desktop Gridfinity">
     <WindowChrome.WindowChrome>
         <WindowChrome GlassFrameThickness="-1"
                       CaptionHeight="0"
-                      CornerRadius="3"
+                      CornerRadius="8"
                       ResizeBorderThickness="0"
                       UseAeroCaptionButtons="False" />
     </WindowChrome.WindowChrome>
@@ -79,8 +80,10 @@
     </Window.Resources>
 
     <Border x:Name="OuterFrame"
-            CornerRadius="3"
+            CornerRadius="{StaticResource Gf.FrameRadius}"
             BorderThickness="1"
+            Background="{DynamicResource Gf.Background}"
+            BorderBrush="{DynamicResource Gf.BorderIdle}"
             MouseEnter="OnFrameMouseEnter"
             MouseLeave="OnFrameMouseLeave">
         <Grid>
@@ -93,6 +96,9 @@
             <Border x:Name="HeaderBar"
                     Grid.Row="0"
                     BorderThickness="0,0,0,1"
+                    CornerRadius="7,7,0,0"
+                    Background="{DynamicResource Gf.HeaderTint}"
+                    BorderBrush="{DynamicResource Gf.Divider}"
                     Padding="10,7,8,0"
                     MouseLeftButtonDown="OnHeaderMouseDown">
                 <StackPanel>
@@ -100,6 +106,7 @@
                         <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" VerticalAlignment="Center">
                             <TextBlock x:Name="LockIndicator"
                                        Text="LOCKED"
+                                       Foreground="{DynamicResource Gf.Accent}"
                                        FontSize="10"
                                        FontWeight="Bold"
                                        Padding="5,1"
@@ -107,6 +114,7 @@
                                        VerticalAlignment="Center"
                                        Visibility="Collapsed" />
                             <Button x:Name="RollUpButton"
+                                    Foreground="{DynamicResource Gf.Foreground}"
                                     Content="▾"
                                     Width="24"
                                     Height="22"
@@ -117,6 +125,7 @@
                                     Click="OnRollUpClick"
                                     ToolTip="Roll up / Collapse (or double-click header)" />
                             <Button x:Name="MenuButton"
+                                    Foreground="{DynamicResource Gf.Foreground}"
                                     Content="⋯"
                                     Width="24"
                                     Height="22"
@@ -132,12 +141,15 @@
                             <Border x:Name="HeaderAccentBar"
                                     Width="3"
                                     Height="14"
-                                    CornerRadius="1"
+                                    CornerRadius="1.5"
+                                    Background="{DynamicResource Gf.Accent}"
                                     Margin="0,0,8,0" />
                             <TextBlock x:Name="TitleText"
                                        Text="GRIDFINITY"
-                                       FontSize="12"
-                                       FontWeight="Bold"
+                                       FontFamily="{DynamicResource Gf.TitleFont}"
+                                       FontSize="{DynamicResource Gf.TitleFontSize}"
+                                       FontWeight="SemiBold"
+                                       Foreground="{DynamicResource Gf.Foreground}"
                                        VerticalAlignment="Center"
                                        TextTrimming="CharacterEllipsis" />
                         </StackPanel>
@@ -155,6 +167,7 @@
                                 </ItemsControl.ItemsPanel>
                             </ItemsControl>
                             <Button x:Name="AddTabButton"
+                                    Foreground="{DynamicResource Gf.Foreground}"
                                     Content="+"
                                     Width="22"
                                     Height="22"
@@ -183,7 +196,8 @@
                     <WrapPanel x:Name="ItemsWrapPanel" Orientation="Horizontal" />
                     <TextBlock x:Name="EmptyHintText"
                                Text="Drop files, folders, or shortcuts here — or link a folder portal via tab right-click"
-                               FontSize="11.5"
+                               FontSize="12"
+                               Foreground="{DynamicResource Gf.Foreground}"
                                Opacity="0.75"
                                TextWrapping="Wrap"
                                HorizontalAlignment="Center"
@@ -199,6 +213,7 @@
                    HorizontalAlignment="Left"
                    VerticalAlignment="Stretch"
                    Style="{StaticResource VerticalEdgeThumbStyle}"
+                   Foreground="{DynamicResource Gf.Accent}"
                    DragDelta="OnLeftResizeDelta"
                    DragCompleted="OnResizeCompleted"
                    ToolTip="Drag left edge to resize (wrapping &amp; scrolling adjust automatically)"
@@ -209,6 +224,7 @@
                    HorizontalAlignment="Right"
                    VerticalAlignment="Stretch"
                    Style="{StaticResource VerticalEdgeThumbStyle}"
+                   Foreground="{DynamicResource Gf.Accent}"
                    DragDelta="OnRightResizeDelta"
                    DragCompleted="OnResizeCompleted"
                    ToolTip="Drag right edge to resize (wrapping &amp; scrolling adjust automatically)"
@@ -219,6 +235,7 @@
                    VerticalAlignment="Top"
                    HorizontalAlignment="Stretch"
                    Style="{StaticResource HorizontalEdgeThumbStyle}"
+                   Foreground="{DynamicResource Gf.Accent}"
                    DragDelta="OnTopResizeDelta"
                    DragCompleted="OnResizeCompleted"
                    ToolTip="Drag top edge to resize (wrapping &amp; scrolling adjust automatically)"
@@ -229,6 +246,7 @@
                    VerticalAlignment="Bottom"
                    HorizontalAlignment="Stretch"
                    Style="{StaticResource HorizontalEdgeThumbStyle}"
+                   Foreground="{DynamicResource Gf.Accent}"
                    DragDelta="OnBottomResizeDelta"
                    DragCompleted="OnResizeCompleted"
                    ToolTip="Drag bottom edge to resize (wrapping &amp; scrolling adjust automatically)"
