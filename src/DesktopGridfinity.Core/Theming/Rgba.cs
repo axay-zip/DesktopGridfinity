@@ -42,7 +42,7 @@ public readonly record struct Rgba(byte R, byte G, byte B, byte A = 255)
         static byte Lerp(byte x, byte y, double f) => (byte)Math.Round(x + (y - x) * f);
     }
 
-    private static double RelativeLuminance(Rgba c) =>
+    internal static double RelativeLuminance(Rgba c) =>
         0.2126 * Linearize(c.R) + 0.7152 * Linearize(c.G) + 0.0722 * Linearize(c.B);
 
     private static double Linearize(byte channel)

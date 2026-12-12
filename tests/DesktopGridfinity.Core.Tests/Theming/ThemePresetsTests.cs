@@ -76,4 +76,25 @@ public sealed class ThemePresetsTests
         Assert.Equal(BackdropMaterial.ClearGlass, g.Appearance.Backdrop);
         Assert.Equal("#123456", g.Appearance.BackgroundColorHex);
     }
+
+    [Fact]
+    public void FromWallpaper_Dark_MixesTowardBlack()
+    {
+        var preset = ThemePresets.FromWallpaper(new Rgba(0x40, 0x80, 0xC0), isDark: true);
+        Assert.Equal("wallpaper", preset.Id);
+        Assert.Equal("Match Wallpaper", preset.DisplayName);
+        Assert.Equal(BackdropMaterial.Acrylic, preset.Backdrop);
+        Assert.Equal(0.78, preset.Opacity);
+        Assert.Equal(BackgroundStyleMode.SubtleGradient, preset.BackgroundStyle);
+        Assert.Null(preset.ThemeMode);
+        Assert.Equal("#102030", preset.PrimaryHex);
+        Assert.Equal("#080F17", preset.SecondaryHex);
+    }
+
+    [Fact]
+    public void FromWallpaper_Light_MixesTowardWhite()
+    {
+        var preset = ThemePresets.FromWallpaper(new Rgba(0x40, 0x80, 0xC0), isDark: false);
+        Assert.Equal("#CFDFEF", preset.PrimaryHex);
+    }
 }
