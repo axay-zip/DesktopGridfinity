@@ -78,7 +78,7 @@ public static class ShellIconService
     /// Loads an item's icon on the background STA icon worker. A custom icon (image file, or an .exe/.dll to
     /// extract from) wins when its file exists; otherwise the shell icon of the target is used. Results are frozen and cached.
     /// </summary>
-    public static Task<ImageSource?> GetIconAsync(DesktopGridfinity.Core.Models.GridfinityItem item, bool jumbo)
+    public static Task<ImageSource?> GetIconAsync(DesktopGridfinity.Core.Models.GridfinityItem item, bool jumbo, CancellationToken ct = default)
     {
         ArgumentNullException.ThrowIfNull(item);
 
@@ -86,11 +86,11 @@ public static class ShellIconService
         if (!string.IsNullOrWhiteSpace(custom) && File.Exists(custom))
         {
             return ImageFileExtensions.Contains(Path.GetExtension(custom))
-                ? Worker.Run(() => LoadImageFile(custom))
-                : Worker.Run(() => GetIcon(custom, isFolder: false, jumbo));
+                ? Worker.Run(() => LoadImageFile(custom), ct)
+                : Worker.Run(() => GetIcon(custom, isFolder: false, jumbo), ct);
         }
 
-        return Worker.Run(() => GetIcon(item.TargetPath, item.IsFolder, jumbo));
+        return Worker.Run(() => GetIcon(item.TargetPath, item.IsFolder, jumbo), ct);
     }
 
     private static ImageSource? LoadImageFile(string path)

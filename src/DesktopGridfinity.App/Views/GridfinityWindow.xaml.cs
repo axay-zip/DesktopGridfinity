@@ -267,8 +267,8 @@ public partial class GridfinityWindow : Window
         ? BodyScroll.ViewportWidth
         : Math.Max(140, (ActualWidth > 0 ? ActualWidth : Width) - 34);
 
-    private static Task<ImageSource?> LoadTileIconAsync(GridfinityItem item, bool jumbo) =>
-        ShellIconService.GetIconAsync(item, jumbo);
+    private static Task<ImageSource?> LoadTileIconAsync(GridfinityItem item, bool jumbo, CancellationToken ct) =>
+        ShellIconService.GetIconAsync(item, jumbo, ct);
 
     private void OnTabClick(object sender, RoutedEventArgs e)
     {
