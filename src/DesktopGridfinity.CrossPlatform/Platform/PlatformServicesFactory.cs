@@ -4,9 +4,10 @@ namespace DesktopGridfinity.CrossPlatform.Platform;
 
 public static class PlatformServicesFactory
 {
-    /// <summary>The services for the running OS. Replaced by the macOS/Linux implementations in later tasks.</summary>
+    /// <summary>The services for the running OS.</summary>
     public static IPlatformServices Create() => HostOsInfo.Current switch
     {
+        HostOs.MacOS when OperatingSystem.IsMacOS() => new MacOS.MacPlatformServices(),
         _ => new NullPlatformServices(PlatformCapabilities.For(HostOsInfo.Current,
             HostOsInfo.Current == HostOs.Linux ? LinuxSession.Current() : null))
     };

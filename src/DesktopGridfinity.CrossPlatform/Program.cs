@@ -52,6 +52,8 @@ internal static class Program
     public static AppBuilder BuildAvaloniaApp() =>
         AppBuilder.Configure<App>()
             .UsePlatformDetect()
+            // Menu-bar-only app on macOS: no Dock icon even when run outside the .app bundle (LSUIElement covers the bundle).
+            .With(new MacOSPlatformOptions { ShowInDock = false })
             .WithInterFont()
             .LogToTrace();
 }
