@@ -26,7 +26,7 @@ public static class SetupEngine
     private const string DotNet8RuntimeUrl = "https://aka.ms/dotnet/8.0/windowsdesktop-runtime-win-x64.exe";
 
     public static string AppVersion =>
-        Assembly.GetExecutingAssembly().GetName().Version?.ToString(3) ?? "1.1.0";
+        Assembly.GetExecutingAssembly().GetName().Version?.ToString(3) ?? "1.2.0";
 
     public static string DefaultInstallDirectory =>
         Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "Programs", AppName);

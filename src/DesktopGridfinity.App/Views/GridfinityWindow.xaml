@@ -1,6 +1,8 @@
 <Window x:Class="DesktopGridfinity.App.Views.GridfinityWindow"
         xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:ui="http://schemas.lepo.co/wpfui/2022/xaml"
+        xmlns:vm="clr-namespace:DesktopGridfinity.App.ViewModels"
         WindowStyle="None"
         AllowsTransparency="False"
         Background="Transparent"
@@ -12,11 +14,12 @@
         DragLeave="OnDragLeave"
         Drop="OnDrop"
         SizeChanged="OnWindowSizeChanged"
+        FontFamily="{DynamicResource Gf.BodyFont}"
         Title="Desktop Gridfinity">
     <WindowChrome.WindowChrome>
         <WindowChrome GlassFrameThickness="-1"
                       CaptionHeight="0"
-                      CornerRadius="3"
+                      CornerRadius="8"
                       ResizeBorderThickness="0"
                       UseAeroCaptionButtons="False" />
     </WindowChrome.WindowChrome>
@@ -76,11 +79,165 @@
                 </Setter.Value>
             </Setter>
         </Style>
+
+        <DataTemplate x:Key="TabTemplate" DataType="{x:Type vm:TabViewModel}">
+            <Button Content="{Binding Title}"
+                    ToolTip="{Binding ToolTip}"
+                    Style="{StaticResource Gf.TabButton}"
+                    Click="OnTabClick"
+                    MouseDoubleClick="OnTabDoubleClick"
+                    MouseRightButtonUp="OnTabRightClick" />
+        </DataTemplate>
+
+        <!-- Item tile: hover fades in a tinted layer and lifts 1px; selection fades in an accent layer -->
+        <DataTemplate x:Key="TileTemplate" DataType="{x:Type vm:ItemTileViewModel}">
+            <Grid x:Name="Root"
+                  Width="{Binding TileWidth}"
+                  Margin="2"
+                  Background="Transparent"
+                  Cursor="Hand"
+                  ToolTip="{Binding ToolTip}"
+                  MouseLeftButtonDown="OnTileMouseLeftButtonDown"
+                  MouseRightButtonUp="OnTileMouseRightButtonUp">
+                <Grid.RenderTransform>
+                    <TranslateTransform />
+                </Grid.RenderTransform>
+                <Border x:Name="SelectedLayer"
+                        CornerRadius="{StaticResource Gf.TileRadius}"
+                        Background="{DynamicResource Gf.TileSelected}"
+                        BorderBrush="{DynamicResource Gf.Accent}"
+                        BorderThickness="1"
+                        Opacity="0" />
+                <Border x:Name="HoverLayer"
+                        CornerRadius="{StaticResource Gf.TileRadius}"
+                        Background="{DynamicResource Gf.TileHover}"
+                        BorderBrush="{DynamicResource Gf.TileHoverBorder}"
+                        BorderThickness="1"
+                        Opacity="0" />
+
+                <StackPanel x:Name="GridLayout" Margin="6,6,6,5" HorizontalAlignment="Center">
+                    <ContentControl Focusable="False" HorizontalAlignment="Center" Margin="0,0,0,4">
+                        <Grid Width="{Binding IconSize}" Height="{Binding IconSize}">
+                                <Border x:Name="GridFallback"
+                                        CornerRadius="{StaticResource Gf.TileRadius}"
+                                        Background="{DynamicResource Gf.Accent}"
+                                        Visibility="Collapsed">
+                                    <ui:SymbolIcon Symbol="{Binding FallbackSymbol}"
+                                                   FontSize="{Binding FallbackGlyphSize}"
+                                                   Foreground="White"
+                                                   HorizontalAlignment="Center"
+                                                   VerticalAlignment="Center" />
+                                </Border>
+                                <Image Source="{Binding Icon}"
+                                       Stretch="Uniform"
+                                       RenderOptions.BitmapScalingMode="HighQuality" />
+                            </Grid>
+                    </ContentControl>
+                    <Border x:Name="GridPill" CornerRadius="{StaticResource Gf.PillRadius}">
+                                <TextBlock x:Name="GridText"
+                                           Text="{Binding Name}"
+                                           FontSize="{DynamicResource Gf.LabelFontSize}"
+                                           Foreground="{DynamicResource Gf.Foreground}"
+                                           TextTrimming="CharacterEllipsis" />
+                            </Border>
+                </StackPanel>
+
+                <DockPanel x:Name="CompactLayout" Margin="6,4" LastChildFill="True" Visibility="Collapsed">
+                    <ContentControl DockPanel.Dock="Left" Focusable="False" Margin="0,0,8,0" VerticalAlignment="Center">
+                        <Grid Width="{Binding IconSize}" Height="{Binding IconSize}">
+                                <Border x:Name="CompactFallback"
+                                        CornerRadius="{StaticResource Gf.TileRadius}"
+                                        Background="{DynamicResource Gf.Accent}"
+                                        Visibility="Collapsed">
+                                    <ui:SymbolIcon Symbol="{Binding FallbackSymbol}"
+                                                   FontSize="{Binding FallbackGlyphSize}"
+                                                   Foreground="White"
+                                                   HorizontalAlignment="Center"
+                                                   VerticalAlignment="Center" />
+                                </Border>
+                                <Image Source="{Binding Icon}"
+                                       Stretch="Uniform"
+                                       RenderOptions.BitmapScalingMode="HighQuality" />
+                            </Grid>
+                    </ContentControl>
+                    <Border x:Name="CompactPill" CornerRadius="{StaticResource Gf.PillRadius}">
+                                <TextBlock x:Name="CompactText"
+                                           Text="{Binding Name}"
+                                           FontSize="{DynamicResource Gf.LabelFontSize}"
+                                           Foreground="{DynamicResource Gf.Foreground}"
+                                           TextTrimming="CharacterEllipsis" />
+                            </Border>
+                </DockPanel>
+            </Grid>
+            <DataTemplate.Triggers>
+                <DataTrigger Binding="{Binding IsCompact}" Value="False">
+                    <Setter TargetName="GridText" Property="TextAlignment" Value="Center" />
+                    <Setter TargetName="GridText" Property="TextWrapping" Value="Wrap" />
+                    <Setter TargetName="GridText" Property="MaxHeight" Value="34" />
+                    <Setter TargetName="GridPill" Property="HorizontalAlignment" Value="Center" />
+                </DataTrigger>
+                <DataTrigger Binding="{Binding IsCompact}" Value="True">
+                    <Setter TargetName="GridLayout" Property="Visibility" Value="Collapsed" />
+                    <Setter TargetName="CompactLayout" Property="Visibility" Value="Visible" />
+                    <Setter TargetName="CompactPill" Property="VerticalAlignment" Value="Center" />
+                </DataTrigger>
+                <DataTrigger Binding="{Binding Icon}" Value="{x:Null}">
+                    <Setter TargetName="GridFallback" Property="Visibility" Value="Visible" />
+                    <Setter TargetName="CompactFallback" Property="Visibility" Value="Visible" />
+                </DataTrigger>
+                <DataTrigger Binding="{Binding ShowLabelPill}" Value="True">
+                    <Setter TargetName="GridPill" Property="Background" Value="{DynamicResource Gf.LabelPill}" />
+                    <Setter TargetName="GridPill" Property="Padding" Value="5,2" />
+                    <Setter TargetName="GridText" Property="FontWeight" Value="SemiBold" />
+                    <Setter TargetName="GridText" Property="Effect" Value="{DynamicResource Gf.TextShadowEffect}" />
+                    <Setter TargetName="CompactPill" Property="Background" Value="{DynamicResource Gf.LabelPill}" />
+                    <Setter TargetName="CompactPill" Property="Padding" Value="5,2" />
+                    <Setter TargetName="CompactText" Property="FontWeight" Value="SemiBold" />
+                    <Setter TargetName="CompactText" Property="Effect" Value="{DynamicResource Gf.TextShadowEffect}" />
+                </DataTrigger>
+                <DataTrigger Binding="{Binding IsSelected}" Value="True">
+                    <DataTrigger.EnterActions>
+                        <BeginStoryboard>
+                            <Storyboard>
+                                <DoubleAnimation Storyboard.TargetName="SelectedLayer" Storyboard.TargetProperty="Opacity" To="1" Duration="0:0:0.12" />
+                            </Storyboard>
+                        </BeginStoryboard>
+                    </DataTrigger.EnterActions>
+                    <DataTrigger.ExitActions>
+                        <BeginStoryboard>
+                            <Storyboard>
+                                <DoubleAnimation Storyboard.TargetName="SelectedLayer" Storyboard.TargetProperty="Opacity" To="0" Duration="0:0:0.12" />
+                            </Storyboard>
+                        </BeginStoryboard>
+                    </DataTrigger.ExitActions>
+                </DataTrigger>
+                <Trigger SourceName="Root" Property="IsMouseOver" Value="True">
+                    <Trigger.EnterActions>
+                        <BeginStoryboard>
+                            <Storyboard>
+                                <DoubleAnimation Storyboard.TargetName="HoverLayer" Storyboard.TargetProperty="Opacity" To="1" Duration="0:0:0.12" />
+                                <DoubleAnimation Storyboard.TargetName="Root" Storyboard.TargetProperty="(UIElement.RenderTransform).(TranslateTransform.Y)" To="-1" Duration="0:0:0.12" />
+                            </Storyboard>
+                        </BeginStoryboard>
+                    </Trigger.EnterActions>
+                    <Trigger.ExitActions>
+                        <BeginStoryboard>
+                            <Storyboard>
+                                <DoubleAnimation Storyboard.TargetName="HoverLayer" Storyboard.TargetProperty="Opacity" To="0" Duration="0:0:0.12" />
+                                <DoubleAnimation Storyboard.TargetName="Root" Storyboard.TargetProperty="(UIElement.RenderTransform).(TranslateTransform.Y)" To="0" Duration="0:0:0.12" />
+                            </Storyboard>
+                        </BeginStoryboard>
+                    </Trigger.ExitActions>
+                </Trigger>
+            </DataTemplate.Triggers>
+        </DataTemplate>
     </Window.Resources>
 
     <Border x:Name="OuterFrame"
-            CornerRadius="3"
+            CornerRadius="{StaticResource Gf.FrameRadius}"
             BorderThickness="1"
+            Background="{DynamicResource Gf.Background}"
+            BorderBrush="{DynamicResource Gf.BorderIdle}"
             MouseEnter="OnFrameMouseEnter"
             MouseLeave="OnFrameMouseLeave">
         <Grid>
@@ -93,51 +250,56 @@
             <Border x:Name="HeaderBar"
                     Grid.Row="0"
                     BorderThickness="0,0,0,1"
+                    CornerRadius="7,7,0,0"
+                    Background="{DynamicResource Gf.HeaderTint}"
+                    BorderBrush="{DynamicResource Gf.Divider}"
                     Padding="10,7,8,0"
                     MouseLeftButtonDown="OnHeaderMouseDown">
                 <StackPanel>
                     <DockPanel LastChildFill="True" Margin="0,0,0,6">
                         <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" VerticalAlignment="Center">
-                            <TextBlock x:Name="LockIndicator"
-                                       Text="LOCKED"
-                                       FontSize="10"
-                                       FontWeight="Bold"
-                                       Padding="5,1"
-                                       Margin="0,0,6,0"
-                                       VerticalAlignment="Center"
-                                       Visibility="Collapsed" />
+                            <StackPanel x:Name="LockIndicator"
+                                        Orientation="Horizontal"
+                                        VerticalAlignment="Center"
+                                        Margin="0,0,6,0"
+                                        Visibility="Collapsed">
+                                <ui:SymbolIcon Symbol="LockClosed16"
+                                               FontSize="12"
+                                               Foreground="{DynamicResource Gf.Accent}"
+                                               Margin="0,0,3,0" />
+                                <TextBlock Text="LOCKED"
+                                           Foreground="{DynamicResource Gf.Accent}"
+                                           FontSize="10"
+                                           FontWeight="Bold"
+                                           VerticalAlignment="Center" />
+                            </StackPanel>
                             <Button x:Name="RollUpButton"
-                                    Content="▾"
-                                    Width="24"
-                                    Height="22"
-                                    Padding="0"
-                                    FontSize="11"
-                                    Background="Transparent"
-                                    BorderThickness="0"
+                                    Style="{StaticResource Gf.HeaderIconButton}"
                                     Click="OnRollUpClick"
-                                    ToolTip="Roll up / Collapse (or double-click header)" />
+                                    ToolTip="Roll up / Collapse (or double-click header)">
+                                <ui:SymbolIcon x:Name="RollUpIcon" Symbol="ChevronDown24" FontSize="14" Foreground="{DynamicResource Gf.Foreground}" />
+                            </Button>
                             <Button x:Name="MenuButton"
-                                    Content="⋯"
-                                    Width="24"
-                                    Height="22"
-                                    Padding="0"
-                                    FontSize="12"
-                                    Background="Transparent"
-                                    BorderThickness="0"
+                                    Style="{StaticResource Gf.HeaderIconButton}"
                                     Click="OnMenuButtonClick"
-                                    ToolTip="Gridfinity Options" />
+                                    ToolTip="Gridfinity Options">
+                                <ui:SymbolIcon Symbol="MoreHorizontal24" FontSize="14" Foreground="{DynamicResource Gf.Foreground}" />
+                            </Button>
                         </StackPanel>
 
                         <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
                             <Border x:Name="HeaderAccentBar"
                                     Width="3"
                                     Height="14"
-                                    CornerRadius="1"
+                                    CornerRadius="1.5"
+                                    Background="{DynamicResource Gf.Accent}"
                                     Margin="0,0,8,0" />
                             <TextBlock x:Name="TitleText"
                                        Text="GRIDFINITY"
-                                       FontSize="12"
-                                       FontWeight="Bold"
+                                       FontFamily="{DynamicResource Gf.TitleFont}"
+                                       FontSize="{DynamicResource Gf.TitleFontSize}"
+                                       FontWeight="SemiBold"
+                                       Foreground="{DynamicResource Gf.Foreground}"
                                        VerticalAlignment="Center"
                                        TextTrimming="CharacterEllipsis" />
                         </StackPanel>
@@ -147,7 +309,7 @@
                     <ScrollViewer HorizontalScrollBarVisibility="Auto"
                                   VerticalScrollBarVisibility="Disabled">
                         <StackPanel Orientation="Horizontal" VerticalAlignment="Bottom">
-                            <ItemsControl x:Name="TabsControl">
+                            <ItemsControl x:Name="TabsControl" ItemTemplate="{StaticResource TabTemplate}" Focusable="False">
                                 <ItemsControl.ItemsPanel>
                                     <ItemsPanelTemplate>
                                         <StackPanel Orientation="Horizontal" />
@@ -155,16 +317,12 @@
                                 </ItemsControl.ItemsPanel>
                             </ItemsControl>
                             <Button x:Name="AddTabButton"
-                                    Content="+"
-                                    Width="22"
-                                    Height="22"
-                                    Padding="0"
+                                    Style="{StaticResource Gf.HeaderIconButton}"
                                     Margin="2,0,0,2"
-                                    FontSize="13"
-                                    Background="Transparent"
-                                    BorderThickness="0"
                                     Click="OnAddTabClick"
-                                    ToolTip="Add New Tab" />
+                                    ToolTip="Add New Tab">
+                                <ui:SymbolIcon Symbol="Add24" FontSize="14" Foreground="{DynamicResource Gf.Foreground}" />
+                            </Button>
                         </StackPanel>
                     </ScrollViewer>
                 </StackPanel>
@@ -180,18 +338,70 @@
                           CanContentScroll="False"
                           PreviewMouseWheel="OnBodyPreviewMouseWheel">
                 <StackPanel>
-                    <WrapPanel x:Name="ItemsWrapPanel" Orientation="Horizontal" />
-                    <TextBlock x:Name="EmptyHintText"
-                               Text="Drop files, folders, or shortcuts here — or link a folder portal via tab right-click"
-                               FontSize="11.5"
-                               Opacity="0.75"
-                               TextWrapping="Wrap"
-                               HorizontalAlignment="Center"
-                               TextAlignment="Center"
-                               Margin="12,24"
-                               Visibility="Collapsed" />
+                    <ItemsControl x:Name="TilesControl" ItemTemplate="{StaticResource TileTemplate}" Focusable="False">
+                        <ItemsControl.ItemsPanel>
+                            <ItemsPanelTemplate>
+                                <WrapPanel Orientation="Horizontal" />
+                            </ItemsPanelTemplate>
+                        </ItemsControl.ItemsPanel>
+                    </ItemsControl>
+                    <StackPanel x:Name="EmptyState"
+                                HorizontalAlignment="Center"
+                                Margin="12,24"
+                                Visibility="Collapsed">
+                        <ui:SymbolIcon x:Name="EmptyStateIcon"
+                                       Symbol="ArrowDownload24"
+                                       FontSize="32"
+                                       Opacity="0.5"
+                                       Foreground="{DynamicResource Gf.Foreground}"
+                                       HorizontalAlignment="Center"
+                                       Margin="0,0,0,8" />
+                        <TextBlock x:Name="EmptyStateText"
+                                   Text="Drag files, folders or shortcuts here"
+                                   FontSize="12"
+                                   Opacity="0.8"
+                                   Foreground="{DynamicResource Gf.Foreground}"
+                                   TextWrapping="Wrap"
+                                   TextAlignment="Center"
+                                   HorizontalAlignment="Center" />
+                        <ui:Button x:Name="LinkFolderButton"
+                                   Appearance="Secondary"
+                                   Content="Link a folder…"
+                                   Margin="0,10,0,0"
+                                   HorizontalAlignment="Center"
+                                   Focusable="False"
+                                   Click="OnLinkFolderClick" />
+                    </StackPanel>
                 </StackPanel>
             </ScrollViewer>
+
+            <!-- Drop-target overlay (fades in while a valid drag hovers the Gridfinity; never blocks the drop) -->
+            <Grid x:Name="DropOverlay"
+                  Grid.Row="1"
+                  Margin="6"
+                  Opacity="0"
+                  IsHitTestVisible="False">
+                <Rectangle RadiusX="6"
+                           RadiusY="6"
+                           Fill="{DynamicResource Gf.DropOverlay}"
+                           Stroke="{DynamicResource Gf.Accent}"
+                           StrokeThickness="2"
+                           StrokeDashArray="4 3" />
+                <StackPanel HorizontalAlignment="Center" VerticalAlignment="Center">
+                    <ui:SymbolIcon Symbol="ArrowDownload24"
+                                   FontSize="28"
+                                   Foreground="{DynamicResource Gf.Accent}"
+                                   HorizontalAlignment="Center"
+                                   Margin="0,0,0,6" />
+                    <TextBlock x:Name="DropOverlayText"
+                               FontSize="13"
+                               FontWeight="SemiBold"
+                               Foreground="{DynamicResource Gf.Foreground}"
+                               TextAlignment="Center"
+                               TextWrapping="Wrap"
+                               Margin="12,0" />
+                </StackPanel>
+            </Grid>
 
             <!-- Selectable Thick Resize Edge Thumbs -->
             <Thumb x:Name="LeftResizeThumb"
@@ -199,6 +409,7 @@
                    HorizontalAlignment="Left"
                    VerticalAlignment="Stretch"
                    Style="{StaticResource VerticalEdgeThumbStyle}"
+                   Foreground="{DynamicResource Gf.Accent}"
                    DragDelta="OnLeftResizeDelta"
                    DragCompleted="OnResizeCompleted"
                    ToolTip="Drag left edge to resize (wrapping &amp; scrolling adjust automatically)"
@@ -209,6 +420,7 @@
                    HorizontalAlignment="Right"
                    VerticalAlignment="Stretch"
                    Style="{StaticResource VerticalEdgeThumbStyle}"
+                   Foreground="{DynamicResource Gf.Accent}"
                    DragDelta="OnRightResizeDelta"
                    DragCompleted="OnResizeCompleted"
                    ToolTip="Drag right edge to resize (wrapping &amp; scrolling adjust automatically)"
@@ -219,6 +431,7 @@
                    VerticalAlignment="Top"
                    HorizontalAlignment="Stretch"
                    Style="{StaticResource HorizontalEdgeThumbStyle}"
+                   Foreground="{DynamicResource Gf.Accent}"
                    DragDelta="OnTopResizeDelta"
                    DragCompleted="OnResizeCompleted"
                    ToolTip="Drag top edge to resize (wrapping &amp; scrolling adjust automatically)"
@@ -229,6 +442,7 @@
                    VerticalAlignment="Bottom"
                    HorizontalAlignment="Stretch"
                    Style="{StaticResource HorizontalEdgeThumbStyle}"
+                   Foreground="{DynamicResource Gf.Accent}"
                    DragDelta="OnBottomResizeDelta"
                    DragCompleted="OnResizeCompleted"
                    ToolTip="Drag bottom edge to resize (wrapping &amp; scrolling adjust automatically)"

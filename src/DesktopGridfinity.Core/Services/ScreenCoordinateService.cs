@@ -170,4 +170,16 @@ public static class ScreenCoordinateService
 
         return Math.Max(1, (int)Math.Floor(Math.Max(tileWidth, contentWidth) / tileWidth));
     }
+
+    /// <summary>
+    /// Width of one item tile for a body viewport of <paramref name="viewportWidth"/> DIPs.
+    /// </summary>
+    public static double CalculateTileWidth(double viewportWidth, IconSizeMode mode)
+    {
+        if (mode == IconSizeMode.CompactList)
+            return Math.Max(120, viewportWidth - 4);
+
+        var cols = CalculateGridColumns(viewportWidth, mode);
+        return Math.Max(68, Math.Floor((viewportWidth - 2) / cols) - 4);
+    }
 }

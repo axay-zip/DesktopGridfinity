@@ -71,6 +71,48 @@ public static class ShellIconService
         return source;
     }
 
+    private static readonly StaIconWorker Worker = new();
+    private static readonly HashSet<string> ImageFileExtensions = new(StringComparer.OrdinalIgnoreCase) { ".png", ".jpg", ".jpeg", ".bmp", ".ico" };
+
+    /// <summary>
+    /// Loads an item's icon on the background STA icon worker. A custom icon (image file, or an .exe/.dll to
+    /// extract from) wins when its file exists; otherwise the shell icon of the target is used. Results are frozen and cached.
+    /// </summary>
+    public static Task<ImageSource?> GetIconAsync(DesktopGridfinity.Core.Models.GridfinityItem item, bool jumbo, CancellationToken ct = default)
+    {
+        ArgumentNullException.ThrowIfNull(item);
+
+        var custom = item.CustomIconPath;
+        if (!string.IsNullOrWhiteSpace(custom) && File.Exists(custom))
+        {
+            return ImageFileExtensions.Contains(Path.GetExtension(custom))
+                ? Worker.Run(() => LoadImageFile(custom), ct)
+                : Worker.Run(() => GetIcon(custom, isFolder: false, jumbo), ct);
+        }
+
+        return Worker.Run(() => GetIcon(item.TargetPath, item.IsFolder, jumbo), ct);
+    }
+
+    private static ImageSource? LoadImageFile(string path)
+    {
+        var cacheKey = $"image|{path}|{File.GetLastWriteTimeUtc(path).Ticks}";
+        if (Cache.TryGetValue(cacheKey, out var cached))
+            return cached;
+
+        try
+        {
+            var decoder = BitmapDecoder.Create(new Uri(path), BitmapCreateOptions.None, BitmapCacheOption.OnLoad);
+            var frame = decoder.Frames.OrderByDescending(f => f.PixelWidth).First();
+            frame.Freeze();
+            Cache[cacheKey] = frame;
+            return frame;
+        }
+        catch
+        {
+            return null;
+        }
+    }
+
     public static bool Launch(string targetPath, string? arguments = null)
     {
         if (string.IsNullOrWhiteSpace(targetPath))
