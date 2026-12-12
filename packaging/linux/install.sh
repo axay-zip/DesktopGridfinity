@@ -12,7 +12,7 @@ BIN="$HOME/.local/bin/desktopgridfinity"
 DESKTOP="$DATA/applications/desktopgridfinity.desktop"
 
 if [[ "${1:-}" == "--uninstall" ]]; then
-  rm -rf "$APP_DIR" "$BIN" "$DESKTOP"
+  rm -rf "$APP_DIR" "$BIN" "$DESKTOP" "${XDG_CONFIG_HOME:-$HOME/.config}/autostart/desktopgridfinity.desktop"
   for s in 48 128 256; do rm -f "$DATA/icons/hicolor/${s}x${s}/apps/desktopgridfinity.png"; done
   echo "DesktopGridfinity removed."
   exit 0
