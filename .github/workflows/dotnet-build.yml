@@ -8,6 +8,9 @@ on:
     branches: [ main, master ]
   workflow_dispatch:
 
+env:
+  AVALONIA_TELEMETRY_OPTOUT: '1'
+
 jobs:
   build-and-package:
     runs-on: windows-latest
@@ -86,3 +89,22 @@ jobs:
 
       - name: Run Core tests
         run: dotnet test tests/DesktopGridfinity.Core.Tests/DesktopGridfinity.Core.Tests.csproj --configuration Release
+
+  crossplatform:
+    name: CrossPlatform app tests (${{ matrix.os }})
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, macos-latest]
+    runs-on: ${{ matrix.os }}
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup .NET 8 SDK
+        uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: '8.0.x'
+
+      - name: Build and test (Core + Avalonia app)
+        run: dotnet test DesktopGridfinity.CrossPlatform.slnf --configuration Release
