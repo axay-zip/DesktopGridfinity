@@ -110,4 +110,14 @@ public sealed class ScreenCoordinateServiceTests
     {
         Assert.Equal(expected, ScreenCoordinateService.CalculateGridColumns(width, mode));
     }
+
+    [Theory]
+    [InlineData(300, IconSizeMode.Medium, 95)]
+    [InlineData(150, IconSizeMode.Large, 144)]
+    [InlineData(400, IconSizeMode.CompactList, 396)]
+    [InlineData(60, IconSizeMode.Small, 68)]
+    public void CalculateTileWidth_MatchesLegacyFormula(double viewportWidth, IconSizeMode mode, double expected)
+    {
+        Assert.Equal(expected, ScreenCoordinateService.CalculateTileWidth(viewportWidth, mode));
+    }
 }
