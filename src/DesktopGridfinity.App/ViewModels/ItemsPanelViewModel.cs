@@ -13,6 +13,7 @@ public sealed class ItemsPanelViewModel
 {
     private readonly Action<Action>? _uiDispatcher;
     private int _generation;
+    private CancellationTokenSource? _loadCts;
     private IconSizeMode _mode = IconSizeMode.Medium;
 
     /// <param name="uiDispatcher">Marshals icon assignment to the UI thread; null assigns on the completing thread.</param>
@@ -35,8 +36,28 @@ public sealed class ItemsPanelViewModel
         bool canRemove,
         Func<GridfinityItem, bool, Task<ImageSource?>> iconLoader)
     {
+        ArgumentNullException.ThrowIfNull(iconLoader);
+        Load(items, mode, viewportWidth, canRemove, (item, jumbo, _) => iconLoader(item, jumbo));
+    }
+
+    /// <summary>
+    /// Replaces the tiles and starts loading their icons. The token passed to <paramref name="iconLoader"/> is
+    /// cancelled by the next <see cref="Load"/>, so queued work for a tab the user has left is skipped.
+    /// </summary>
+    public void Load(
+        IReadOnlyList<GridfinityItem> items,
+        IconSizeMode mode,
+        double viewportWidth,
+        bool canRemove,
+        Func<GridfinityItem, bool, CancellationToken, Task<ImageSource?>> iconLoader)
+    {
         ArgumentNullException.ThrowIfNull(items);
         ArgumentNullException.ThrowIfNull(iconLoader);
+
+        _loadCts?.Cancel();
+        _loadCts?.Dispose();
+        _loadCts = new CancellationTokenSource();
+        var token = _loadCts.Token;
 
         var generation = ++_generation;
         _mode = mode;
@@ -50,7 +71,7 @@ public sealed class ItemsPanelViewModel
         {
             var tile = new ItemTileViewModel(item, mode, tileWidth, iconSize, canRemove, ShowLabelPills);
             Tiles.Add(tile);
-            _ = LoadIconAsync(tile, generation, iconLoader, jumbo);
+            _ = LoadIconAsync(tile, generation, iconLoader, jumbo, token);
         }
     }
 
@@ -82,17 +103,18 @@ public sealed class ItemsPanelViewModel
     private async Task LoadIconAsync(
         ItemTileViewModel tile,
         int generation,
-        Func<GridfinityItem, bool, Task<ImageSource?>> iconLoader,
-        bool jumbo)
+        Func<GridfinityItem, bool, CancellationToken, Task<ImageSource?>> iconLoader,
+        bool jumbo,
+        CancellationToken token)
     {
         ImageSource? icon;
         try
         {
-            icon = await iconLoader(tile.Item, jumbo).ConfigureAwait(false);
+            icon = await iconLoader(tile.Item, jumbo, token).ConfigureAwait(false);
         }
         catch
         {
-            return; // Fallback glyph stays visible.
+            return; // Cancelled or failed: the fallback glyph stays visible.
         }
 
         if (icon is null)
