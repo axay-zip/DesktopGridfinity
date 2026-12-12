@@ -30,6 +30,9 @@ jobs:
       - name: Run Unit Tests
         run: dotnet test tests/DesktopGridfinity.Core.Tests/DesktopGridfinity.Core.Tests.csproj --configuration Release --no-build --verbosity normal
 
+      - name: Run App View-Model Tests
+        run: dotnet test tests/DesktopGridfinity.App.Tests/DesktopGridfinity.App.Tests.csproj --configuration Release --no-build --verbosity normal
+
       - name: Build Dedicated DesktopGridfinity-Setup.exe
         run: pwsh -NoProfile -ExecutionPolicy Bypass -File scripts/Build-Installer.ps1 -OutputDir artifacts/installer
 
