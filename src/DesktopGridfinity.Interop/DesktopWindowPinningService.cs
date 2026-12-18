@@ -1,7 +1,9 @@
 using System.Runtime.InteropServices;
+using System.Text;
 using System.Windows;
 using System.Windows.Interop;
 using DesktopGridfinity.Core.Models;
+using DesktopGridfinity.Core.Services;
 
 namespace DesktopGridfinity.Interop;
 
@@ -28,11 +30,19 @@ public static class DesktopWindowPinningService
         if (shouldPinToBottom())
             SendToBottom(hwnd);
 
+        // Show Desktop (Win+D) raises the desktop over every app; re-place the panels whenever the active window
+        // changes so they follow it up, and drop back down when an app comes forward again.
+        ShowDesktopWatcher.Register(hwnd, shouldPinToBottom);
+
         var source = HwndSource.FromHwnd(hwnd);
         source?.AddHook((IntPtr h, int msg, IntPtr wParam, IntPtr lParam, ref bool handled) =>
         {
             switch (msg)
             {
+                case NativeMethods.WM_DESTROY:
+                    ShowDesktopWatcher.Unregister(h);
+                    break;
+
                 case NativeMethods.WM_MOUSEACTIVATE when shouldPinToBottom():
                     handled = true;
                     return new IntPtr(NativeMethods.MA_NOACTIVATE);
@@ -42,8 +52,9 @@ public static class DesktopWindowPinningService
                     var pos = Marshal.PtrToStructure<NativeMethods.WINDOWPOS>(lParam);
                     if ((pos.flags & NativeMethods.SWP_NOZORDER) == 0)
                     {
+                        // IntPtr.Zero is HWND_TOP, a valid answer while Show Desktop has raised the desktop.
                         var insertAfter = GetInsertAfterAboveDesktop(h);
-                        if (insertAfter != IntPtr.Zero && insertAfter != h)
+                        if (insertAfter != h)
                         {
                             pos.hwndInsertAfter = insertAfter;
                             Marshal.StructureToPtr(pos, lParam, false);
@@ -184,38 +195,29 @@ public static class DesktopWindowPinningService
             NativeMethods.SWP_NOMOVE | NativeMethods.SWP_NOSIZE | NativeMethods.SWP_NOACTIVATE);
     }
 
+    /// <summary>
+    /// The window to place a panel after so it sits directly above the desktop: see
+    /// <see cref="DesktopZOrderPolicy"/>. Enumeration stops at the first window hosting the desktop icons, since
+    /// only the windows above it matter.
+    /// </summary>
     private static IntPtr GetInsertAfterAboveDesktop(IntPtr selfHwnd)
     {
-        var desktopHost = FindDesktopShellHost();
-        if (desktopHost == IntPtr.Zero)
-            return NativeMethods.HWND_BOTTOM;
-
-        var prev = NativeMethods.GetWindow(desktopHost, NativeMethods.GW_HWNDPREV);
-        while (prev == selfHwnd && prev != IntPtr.Zero)
-            prev = NativeMethods.GetWindow(prev, NativeMethods.GW_HWNDPREV);
-
-        return prev != IntPtr.Zero ? prev : NativeMethods.HWND_BOTTOM;
-    }
-
-    private static IntPtr FindDesktopShellHost()
-    {
-        var progman = NativeMethods.FindWindow("Progman", null);
-        if (progman != IntPtr.Zero && NativeMethods.FindWindowEx(progman, IntPtr.Zero, "SHELLDLL_DefView", null) != IntPtr.Zero)
-            return progman;
-
-        var found = IntPtr.Zero;
+        var windows = new List<ZOrderWindow>();
+        var className = new StringBuilder(64);
         NativeMethods.EnumWindows((hwnd, _) =>
         {
-            var shellView = NativeMethods.FindWindowEx(hwnd, IntPtr.Zero, "SHELLDLL_DefView", null);
-            if (shellView != IntPtr.Zero)
-            {
-                found = hwnd;
-                return false;
-            }
-            return true;
+            className.Clear();
+            NativeMethods.GetClassName(hwnd, className, className.Capacity);
+            var cls = className.ToString();
+            var hasShellView = cls is "Progman" or "WorkerW"
+                && NativeMethods.FindWindowEx(hwnd, IntPtr.Zero, "SHELLDLL_DefView", null) != IntPtr.Zero;
+            var exStyle = NativeMethods.GetWindowLongPtr(hwnd, NativeMethods.GWL_EXSTYLE).ToInt64();
+            var w = new ZOrderWindow(hwnd, cls, hasShellView, (exStyle & NativeMethods.WS_EX_TOPMOST) != 0);
+            windows.Add(w);
+            return !DesktopZOrderPolicy.IsDesktopShell(w);
         }, IntPtr.Zero);
 
-        return found != IntPtr.Zero ? found : progman;
+        return DesktopZOrderPolicy.InsertAfterFor(windows, selfHwnd);
     }
 
     private static int HitTestResizeBorder(IntPtr hwnd, IntPtr lParam, int grip, ResizeEdge allowed)
