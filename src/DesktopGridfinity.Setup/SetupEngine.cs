@@ -6,6 +6,7 @@ using System.Reflection;
 using System.Runtime.InteropServices;
 using System.Security.Cryptography.X509Certificates;
 using System.Text.Json;
+using DesktopGridfinity.Core.Services;
 using Microsoft.Win32;
 
 namespace DesktopGridfinity.Setup;
@@ -86,7 +87,8 @@ public static class SetupEngine
         return false;
     }
 
-    public static async Task InstallAsync(
+    /// <summary>Installs or upgrades. Returns a note for the user when a non-essential step could not be done.</summary>
+    public static async Task<string?> InstallAsync(
         InstallOptions options,
         IProgress<(int Percent, string Status)> progress,
         CancellationToken cancellationToken)
@@ -109,6 +111,8 @@ public static class SetupEngine
 
         progress.Report((55, $"Extracting DesktopGridfinity v{AppVersion} to {options.InstallDirectory}..."));
         Directory.CreateDirectory(options.InstallDirectory);
+        // Files left read-only (by a sync/backup tool, antivirus or a copy from read-only media) can't be overwritten.
+        InstallFiles.ClearBlockingAttributes(options.InstallDirectory);
 
         await Task.Run(() =>
         {
@@ -122,11 +126,18 @@ public static class SetupEngine
         var exePath = Path.Combine(options.InstallDirectory, "DesktopGridfinity.exe");
         var selfExe = Environment.ProcessPath ?? Process.GetCurrentProcess().MainModule?.FileName;
         var installedSetupExe = Path.Combine(options.InstallDirectory, "DesktopGridfinity-Setup.exe");
+        string? note = null;
         if (!string.IsNullOrWhiteSpace(selfExe) &&
             File.Exists(selfExe) &&
             !string.Equals(Path.GetFullPath(selfExe), Path.GetFullPath(installedSetupExe), StringComparison.OrdinalIgnoreCase))
         {
-            File.Copy(selfExe, installedSetupExe, overwrite: true);
+            // The installed copy is only used for Modify/Uninstall, so a failure here must not fail the upgrade.
+            if (InstallFiles.ReplaceFile(selfExe, installedSetupExe) == ReplaceResult.Failed)
+            {
+                note = File.Exists(installedSetupExe)
+                    ? "The uninstaller in the install folder could not be updated, so the previous one is kept. It still uninstalls normally."
+                    : "The uninstaller could not be copied to the install folder. To uninstall later, run this setup program again.";
+            }
         }
 
         ConfigureStartup(exePath, options.StartWithWindows);
@@ -148,6 +159,7 @@ public static class SetupEngine
         }
 
         progress.Report((100, "Installation complete."));
+        return note;
     }
 
     public static async Task<string?> UninstallAsync(
@@ -433,10 +445,18 @@ public static class SetupEngine
 
     private static void StopRunningProcesses()
     {
-        foreach (var name in new[] { AppName, LegacyAppName })
+        // Also any other copy of this setup program (for example one left open from Apps & features), which would
+        // keep the installed DesktopGridfinity-Setup.exe locked. Never this process.
+        foreach (var name in new[] { AppName, LegacyAppName, $"{AppName}-Setup" })
         {
             foreach (var proc in Process.GetProcessesByName(name))
             {
+                if (proc.Id == Environment.ProcessId)
+                {
+                    proc.Dispose();
+                    continue;
+                }
+
                 try
                 {
                     proc.Kill(entireProcessTree: true);

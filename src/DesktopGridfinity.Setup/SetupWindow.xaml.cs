@@ -122,10 +122,11 @@ public partial class SetupWindow : FluentWindow
                     CreateShortcutCheck.IsChecked == true,
                     LaunchAfterInstallCheck.IsChecked == true);
 
-                await SetupEngine.InstallAsync(options, progress, CancellationToken.None);
+                var note = await SetupEngine.InstallAsync(options, progress, CancellationToken.None);
                 MessageBox.Show(
                     this,
-                    $"DesktopGridfinity v{SetupEngine.AppVersion} has been installed to:\n{options.InstallDirectory}",
+                    $"DesktopGridfinity v{SetupEngine.AppVersion} has been installed to:\n{options.InstallDirectory}"
+                    + (note is null ? string.Empty : $"\n\nNote: {note}"),
                     "Installation Complete",
                     MessageBoxButton.OK,
                     MessageBoxImage.Information);

@@ -16,6 +16,10 @@
   </ItemGroup>
 
   <ItemGroup>
+    <ProjectReference Include="..\DesktopGridfinity.Core\DesktopGridfinity.Core.csproj" />
+  </ItemGroup>
+
+  <ItemGroup>
     <EmbeddedResource Include="Payload\app-payload.zip"
                       LogicalName="app-payload.zip"
                       Condition="Exists('Payload\app-payload.zip')" />
