@@ -195,12 +195,19 @@ public static class DesktopWindowPinningService
             NativeMethods.SWP_NOMOVE | NativeMethods.SWP_NOSIZE | NativeMethods.SWP_NOACTIVATE);
     }
 
+    /// <summary>The window to place a panel after so it sits directly above the desktop (see <see cref="DesktopZOrderPolicy"/>).</summary>
+    private static IntPtr GetInsertAfterAboveDesktop(IntPtr selfHwnd) =>
+        DesktopZOrderPolicy.InsertAfterFor(WindowsDownToDesktop(), selfHwnd);
+
+    /// <summary>True when the panel is below the desktop, for example after Show Desktop raised it.</summary>
+    internal static bool IsBehindDesktop(IntPtr hwnd) =>
+        DesktopZOrderPolicy.IsBehindDesktop(WindowsDownToDesktop(), hwnd);
+
     /// <summary>
-    /// The window to place a panel after so it sits directly above the desktop: see
-    /// <see cref="DesktopZOrderPolicy"/>. Enumeration stops at the first window hosting the desktop icons, since
-    /// only the windows above it matter.
+    /// Top-level windows from the top of the z-order down to the first window hosting the desktop icons; only
+    /// those matter, so listing stops there.
     /// </summary>
-    private static IntPtr GetInsertAfterAboveDesktop(IntPtr selfHwnd)
+    private static List<ZOrderWindow> WindowsDownToDesktop()
     {
         var windows = new List<ZOrderWindow>();
         var className = new StringBuilder(64);
@@ -216,8 +223,7 @@ public static class DesktopWindowPinningService
             windows.Add(w);
             return !DesktopZOrderPolicy.IsDesktopShell(w);
         }, IntPtr.Zero);
-
-        return DesktopZOrderPolicy.InsertAfterFor(windows, selfHwnd);
+        return windows;
     }
 
     private static int HitTestResizeBorder(IntPtr hwnd, IntPtr lParam, int grip, ResizeEdge allowed)

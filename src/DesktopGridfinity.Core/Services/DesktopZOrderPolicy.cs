@@ -26,9 +26,7 @@ public static class DesktopZOrderPolicy
     /// <param name="self">The panel being placed; skipped.</param>
     public static nint InsertAfterFor(IReadOnlyList<ZOrderWindow> windowsTopToBottom, nint self)
     {
-        var desktop = IndexOf(windowsTopToBottom, IsDesktopShell);
-        if (desktop < 0)
-            desktop = IndexOf(windowsTopToBottom, w => w.ClassName == "Progman");
+        var desktop = DesktopIndex(windowsTopToBottom);
         if (desktop < 0)
             return InsertAtBottom;
 
@@ -41,6 +39,26 @@ public static class DesktopZOrderPolicy
             return w.IsTopmost ? InsertAtTop : w.Handle;
         }
         return InsertAtTop;
+    }
+
+    /// <summary>
+    /// True when the panel is below the desktop and so cannot be seen (for example after Show Desktop raised the
+    /// desktop). A panel missing from the windows listed above the desktop counts as below it.
+    /// </summary>
+    public static bool IsBehindDesktop(IReadOnlyList<ZOrderWindow> windowsTopToBottom, nint self)
+    {
+        var desktop = DesktopIndex(windowsTopToBottom);
+        if (desktop < 0)
+            return false;
+        for (var i = 0; i < desktop; i++)
+            if (windowsTopToBottom[i].Handle == self) return false;
+        return true;
+    }
+
+    private static int DesktopIndex(IReadOnlyList<ZOrderWindow> windows)
+    {
+        var desktop = IndexOf(windows, IsDesktopShell);
+        return desktop >= 0 ? desktop : IndexOf(windows, w => w.ClassName == "Progman");
     }
 
     private static int IndexOf(IReadOnlyList<ZOrderWindow> windows, Func<ZOrderWindow, bool> match)

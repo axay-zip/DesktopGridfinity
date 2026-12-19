@@ -87,4 +87,40 @@ public class DesktopZOrderPolicyTests
     [InlineData("CabinetWClass", true, false)]
     public void IsDesktopShell_NeedsADesktopClassThatHostsTheIcons(string cls, bool icons, bool expected) =>
         Assert.Equal(expected, DesktopZOrderPolicy.IsDesktopShell(new ZOrderWindow(1, cls, icons, false)));
+
+    [Fact]
+    public void IsBehindDesktop_True_WhenShowDesktopRaisedTheDesktopOverThePanel()
+    {
+        var z = new[] { App(1, topmost: true), WorkerW(4, icons: true), App(2), Panel(), Progman(3, icons: false) };
+        Assert.True(DesktopZOrderPolicy.IsBehindDesktop(z, Self));
+    }
+
+    [Fact]
+    public void IsBehindDesktop_False_WhenThePanelIsAboveTheDesktop()
+    {
+        var z = new[] { App(1, topmost: true), Panel(), WorkerW(4, icons: true), App(2) };
+        Assert.False(DesktopZOrderPolicy.IsBehindDesktop(z, Self));
+    }
+
+    [Fact]
+    public void IsBehindDesktop_False_InNormalUse_PanelBelowAppsButAboveDesktop()
+    {
+        var z = new[] { App(2), Panel(), Progman(3) };
+        Assert.False(DesktopZOrderPolicy.IsBehindDesktop(z, Self));
+    }
+
+    [Fact]
+    public void IsBehindDesktop_True_WhenThePanelIsNotListedAboveTheDesktop()
+    {
+        // The Windows side stops listing windows at the desktop, so a panel below it never appears.
+        var z = new[] { App(2), WorkerW(4, icons: true) };
+        Assert.True(DesktopZOrderPolicy.IsBehindDesktop(z, Self));
+    }
+
+    [Fact]
+    public void IsBehindDesktop_False_WhenNoDesktopWindowIsFound()
+    {
+        var z = new[] { App(2), Panel() };
+        Assert.False(DesktopZOrderPolicy.IsBehindDesktop(z, Self));
+    }
 }
